@@ -14,6 +14,9 @@ public:
     virtual void OnMasterVolumeChanged(int percent) = 0;
     virtual void OnMasterWheel(int wheelDelta) = 0;
     virtual void OnMasterMuteToggled() = 0;
+    virtual void OnInputVolumeChanged(int percent) = 0;
+    virtual void OnInputVolumeWheel(int wheelDelta) = 0;
+    virtual void OnInputMuteToggled() = 0;
     virtual void OnDefaultDeviceSelected(Flow flow, const std::wstring& deviceId) = 0;
     virtual void OnAppVolumeChanged(const std::wstring& key, int percent) = 0;
     virtual void OnAppVolumeWheel(const std::wstring& key, int wheelDelta) = 0;

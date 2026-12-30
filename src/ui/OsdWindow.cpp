@@ -24,6 +24,7 @@ constexpr wchar_t kOsdClass[] = L"VolRoute.Osd";
 constexpr wchar_t kFamily[] = L"Segoe UI";
 constexpr wchar_t kGlyphVolume = 0xE767;
 constexpr wchar_t kGlyphMute = 0xE74F;
+constexpr wchar_t kGlyphMic = 0xE720;
 constexpr UINT_PTR kTimerId = 1;
 constexpr UINT kHideDelayMs = 1500;
 constexpr float kWidthDip = 220.0f;
@@ -57,6 +58,7 @@ struct OsdWindow::Impl {
     ThemeColors colors;
     int percent = 100;
     bool muted = false;
+    OsdChannel channel = OsdChannel::Output;
 
     ComPtr<ID2D1Factory> d2dFactory;
     ComPtr<IDWriteFactory> dwrite;
@@ -152,7 +154,11 @@ struct OsdWindow::Impl {
 
             const RectF glyphRect{14.0f, 4.0f, 66.0f, 40.0f};
             const RectF percentRect{70.0f, 4.0f, kWidthDip - 16.0f, 40.0f};
-            DrawGlyph(target.Get(), glyphFormat.Get(), muted ? kGlyphMute : kGlyphVolume, glyphRect,
+            wchar_t glyph = muted ? kGlyphMute : kGlyphVolume;
+            if (channel == OsdChannel::Input) {
+                glyph = kGlyphMic;
+            }
+            DrawGlyph(target.Get(), glyphFormat.Get(), glyph, glyphRect,
                       MakeBrush(target.Get(), muted ? colors.mutedAccent : colors.accent).Get());
             const std::wstring text = std::to_wstring(percent) + L"%";
             DrawLabel(target.Get(), percentFormat.Get(), text, percentRect,
@@ -171,13 +177,14 @@ struct OsdWindow::Impl {
         EndPaint(hwnd, &ps);
     }
 
-    void Show(const ThemeColors& nextColors, int nextPercent, bool nextMuted) {
+    void Show(const ThemeColors& nextColors, int nextPercent, bool nextMuted, OsdChannel nextChannel) {
         if (hwnd == nullptr) {
             return;
         }
         colors = nextColors;
         percent = std::clamp(nextPercent, 0, 100);
         muted = IsMasterMuted(percent, nextMuted);
+        channel = nextChannel;
         scale = static_cast<float>(GetDpiForSystem()) / 96.0f;
         const int widthPx = static_cast<int>(std::lround(kWidthDip * scale));
         const int heightPx = static_cast<int>(std::lround(kHeightDip * scale));
@@ -279,9 +286,14 @@ bool OsdWindow::IsVisible() const {
     return m_impl != nullptr && m_impl->hwnd != nullptr && IsWindowVisible(m_impl->hwnd) != FALSE;
 }
 
-void OsdWindow::Show(const ThemeColors& colors, int percent, bool muted, ResolvedLanguage /*language*/) {
+OsdChannel OsdWindow::Channel() const {
+    return m_impl != nullptr ? m_impl->channel : OsdChannel::Output;
+}
+
+void OsdWindow::Show(const ThemeColors& colors, int percent, bool muted, ResolvedLanguage /*language*/,
+                     OsdChannel channel) {
     if (m_impl != nullptr) {
-        m_impl->Show(colors, percent, muted);
+        m_impl->Show(colors, percent, muted, channel);
     }
 }
 

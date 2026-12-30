@@ -644,6 +644,9 @@ struct AudioBackup {
     bool hasMaster = false;
     double masterVolume = 1.0;
     bool masterMuted = false;
+    bool hasInput = false;
+    double inputVolume = 1.0;
+    bool inputMuted = false;
     bool hasRender = false;
     std::wstring renderId;
     bool hasCapture = false;
@@ -668,6 +671,7 @@ int RunTests(const std::filesystem::path& volrouteExe, const std::filesystem::pa
     }
     AudioBackup backup;
     backup.hasMaster = probe.audio.GetMasterVolume(backup.masterVolume, backup.masterMuted);
+    backup.hasInput = probe.audio.GetInputVolume(backup.inputVolume, backup.inputMuted);
     backup.renderId = probe.audio.GetDefaultDeviceId(Flow::Render);
     backup.captureId = probe.audio.GetDefaultDeviceId(Flow::Capture);
     backup.hasRender = !backup.renderId.empty();
@@ -686,6 +690,10 @@ int RunTests(const std::filesystem::path& volrouteExe, const std::filesystem::pa
             if (backup.hasMaster) {
                 probe.audio.SetMasterMuted(backup.masterMuted);
                 probe.audio.SetMasterVolume(backup.masterVolume);
+            }
+            if (backup.hasInput) {
+                probe.audio.SetInputMuted(backup.inputMuted);
+                probe.audio.SetInputVolume(backup.inputVolume);
             }
             if (backup.hasRender && !backup.renderId.empty()) {
                 probe.audio.SetDefaultDevice(Flow::Render, backup.renderId);
@@ -788,6 +796,14 @@ int RunTests(const std::filesystem::path& volrouteExe, const std::filesystem::pa
         Skip("master mute button mutes the endpoint", "system audio changes are disabled; pass --allow-audio-changes to run");
         Skip("master mute button unmutes the endpoint",
              "system audio changes are disabled; pass --allow-audio-changes to run");
+        Skip("input slider click at 50% sets the capture endpoint volume",
+             "system audio changes are disabled; pass --allow-audio-changes to run");
+        Skip("input slider drag updates the capture endpoint volume continuously",
+             "system audio changes are disabled; pass --allow-audio-changes to run");
+        Skip("input mute button toggles the capture endpoint mute",
+             "system audio changes are disabled; pass --allow-audio-changes to run");
+        Skip("wheel over the input slider adjusts input volume with the input on-screen display",
+             "system audio changes are disabled; pass --allow-audio-changes to run");
     } else {
     {
         const Rect track = ReadRect(state["layout"]["masterSliderTrack"]);
@@ -835,6 +851,76 @@ int RunTests(const std::filesystem::path& volrouteExe, const std::filesystem::pa
         state = WaitState(pipe, [](const json& s) { return !s["model"].value("masterMuted", true); }, 1500);
         probe.audio.GetMasterVolume(scalar, muted);
         Check(!state["model"].value("masterMuted", true) && !muted, "master mute button unmutes the endpoint");
+    }
+
+    // ---- 3b. Input volume slider, mute and wheel ------------------------------------
+    {
+        state = EnsureFlyoutVisible(pipe);
+        const Rect inputTrack = ReadRect(state["layout"]["inputSliderTrack"]);
+        Click(inputTrack.left + static_cast<int>(std::lround(inputTrack.width() * 0.50)), inputTrack.cy());
+        state = WaitState(pipe, [](const json& s) {
+            const int p = s["model"].value("inputVolumePercent", -1);
+            return p >= 49 && p <= 51 && !s["model"].value("inputMuted", true);
+        }, 1500);
+        const int reported = state["model"].value("inputVolumePercent", -1);
+        double inputScalar = -1.0;
+        bool inputMuted = true;
+        probe.audio.GetInputVolume(inputScalar, inputMuted);
+        Check(reported >= 49 && reported <= 51 && !inputMuted && std::fabs(inputScalar - 0.50) <= 0.02,
+              "input slider click at 50% sets the capture endpoint volume",
+              "reported=" + std::to_string(reported) + "% scalar=" + std::to_string(inputScalar) +
+                  " muted=" + std::to_string(inputMuted));
+
+        const int inputXFrom = inputTrack.left + static_cast<int>(std::lround(inputTrack.width() * 0.50));
+        const int inputXTo = inputTrack.left + static_cast<int>(std::lround(inputTrack.width() * 0.20));
+        Drag(inputXFrom, inputTrack.cy(), inputXTo, inputTrack.cy());
+        state = WaitState(pipe, [](const json& s) {
+            const int p = s["model"].value("inputVolumePercent", -1);
+            return p >= 19 && p <= 21;
+        }, 1500);
+        const int dragged = state["model"].value("inputVolumePercent", -1);
+        probe.audio.GetInputVolume(inputScalar, inputMuted);
+        Check(dragged >= 19 && dragged <= 21 && std::fabs(inputScalar - dragged / 100.0) <= 0.02,
+              "input slider drag updates the capture endpoint volume continuously",
+              "reported=" + std::to_string(dragged) + "% scalar=" + std::to_string(inputScalar));
+
+        const Rect inputMuteRect = ReadRect(state["layout"]["inputMute"]);
+        Click(inputMuteRect.cx(), inputMuteRect.cy());
+        state = WaitState(pipe, [](const json& s) { return s["model"].value("inputMuted", false); }, 1500);
+        probe.audio.GetInputVolume(inputScalar, inputMuted);
+        const bool mutedOn = state["model"].value("inputMuted", false) && inputMuted;
+        Click(inputMuteRect.cx(), inputMuteRect.cy());
+        state = WaitState(pipe, [](const json& s) { return !s["model"].value("inputMuted", true); }, 1500);
+        probe.audio.GetInputVolume(inputScalar, inputMuted);
+        Check(mutedOn && !state["model"].value("inputMuted", true) && !inputMuted,
+              "input mute button toggles the capture endpoint mute");
+
+        Click(inputTrack.left + static_cast<int>(std::lround(inputTrack.width() * 0.50)), inputTrack.cy());
+        state = WaitState(pipe, [](const json& s) {
+            const int p = s["model"].value("inputVolumePercent", -1);
+            return p >= 49 && p <= 51;
+        }, 1500);
+        const int beforeWheel = state["model"].value("inputVolumePercent", 50);
+        const int wheelStep = state["settings"].value("wheelStepPercent", 2);
+        const int expectedUp = std::min(100, beforeWheel + wheelStep);
+        SendMouseMove(inputTrack.cx(), inputTrack.cy());
+        Sleep(40);
+        SendWheel(WHEEL_DELTA);
+        state = WaitState(pipe, [&](const json& s) {
+            return s["model"].value("inputVolumePercent", -1) == expectedUp && s.value("osdVisible", false);
+        }, 1200);
+        probe.audio.GetInputVolume(inputScalar, inputMuted);
+        Check(state["model"].value("inputVolumePercent", -1) == expectedUp &&
+                  state.value("osdChannel", std::string()) == "input" &&
+                  std::fabs(inputScalar - expectedUp / 100.0) <= 0.02,
+              "wheel over the input slider adjusts input volume with the input on-screen display",
+              "before=" + std::to_string(beforeWheel) + "% after=" +
+                  std::to_string(state["model"].value("inputVolumePercent", -1)) + "% channel=" +
+                  state.value("osdChannel", std::string()) + " scalar=" + std::to_string(inputScalar));
+        SendWheel(-WHEEL_DELTA);
+        WaitState(pipe, [&](const json& s) {
+            return s["model"].value("inputVolumePercent", -1) == beforeWheel;
+        }, 1200);
     }
     }
 

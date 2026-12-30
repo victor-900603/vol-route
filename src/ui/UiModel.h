@@ -16,6 +16,9 @@ struct UiModel {
     int masterVolumePercent = 100;
     bool masterMuted = false;
 
+    int inputVolumePercent = 100;
+    bool inputMuted = false;
+
     std::wstring outputDeviceId;  // current default render endpoint, empty when none
     std::wstring outputDeviceName;
     std::vector<DeviceItem> outputDevices;

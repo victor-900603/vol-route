@@ -70,6 +70,8 @@ struct FlyoutWindow::Impl {
         MasterMute,
         MasterSlider,
         InputSelector,
+        InputMute,
+        InputSlider,
         RowMute,
         RowSlider,
         OutputChip,
@@ -476,6 +478,20 @@ struct FlyoutWindow::Impl {
         DrawSelector(target, layoutLayout.inputSelector, static_cast<wchar_t>(kGlyphMic), inputLabel,
                      !model.inputDevices.empty(), hover.target == Target::InputSelector);
 
+        // Input volume row.
+        if (hover.target == Target::InputMute) {
+            const D2D1_RECT_F mb = D2D1::RectF(layoutLayout.inputMute.left, layoutLayout.inputMute.top,
+                                               layoutLayout.inputMute.right, layoutLayout.inputMute.bottom);
+            target->FillRoundedRectangle(D2D1::RoundedRect(mb, 8.0f, 8.0f), MakeBrush(target, colors.controlHover).Get());
+        }
+        const bool inputMuted = IsMasterMuted(model.inputVolumePercent, model.inputMuted);
+        DrawGlyph(target, glyphCenter.Get(), inputMuted ? kGlyphMute : static_cast<wchar_t>(kGlyphMic),
+                  layoutLayout.inputMute, MakeBrush(target, inputMuted ? colors.mutedAccent : colors.text).Get());
+        DrawSliderBar(target, layoutLayout.inputSliderTrack, model.inputVolumePercent, colors.track,
+                      inputMuted ? colors.textSecondary : colors.accent, colors.thumb);
+        DrawLabel(target, bodyRight.Get(), std::to_wstring(model.inputVolumePercent) + L"%",
+                  layoutLayout.inputPercent, MakeBrush(target, colors.text).Get());
+
         // Applications header and list.
         DrawLabel(target, smallBoldLeft.Get(), Translate(Str::Applications, model.language), layoutLayout.dividerLabel,
                   MakeBrush(target, colors.textSecondary).Get());
@@ -614,6 +630,12 @@ struct FlyoutWindow::Impl {
         if (layoutLayout.inputSelector.Contains(x, y)) {
             return Hit{Target::InputSelector, 0};
         }
+        if (layoutLayout.inputMute.Contains(x, y)) {
+            return Hit{Target::InputMute, 0};
+        }
+        if (layoutLayout.inputSlider.Contains(x, y)) {
+            return Hit{Target::InputSlider, 0};
+        }
         if (!layoutLayout.InList(x, y)) {
             return Hit{};
         }
@@ -649,6 +671,17 @@ struct FlyoutWindow::Impl {
         }
     }
 
+    void UpdateInputFromX(float x) {
+        const int percent = SliderPercentFromX(x, layoutLayout.inputSliderTrack);
+        if (percent != model.inputVolumePercent) {
+            model.inputVolumePercent = percent;
+            if (host != nullptr) {
+                host->OnInputVolumeChanged(percent);
+            }
+            InvalidateRect(hwnd, nullptr, FALSE);
+        }
+    }
+
     void UpdateRowFromX(const RowLayout& rowLayout, float x) {
         if (rowLayout.index >= model.apps.size()) {
             return;
@@ -673,6 +706,10 @@ struct FlyoutWindow::Impl {
         const float y = static_cast<float>(py) / scale;
         if (drag.target == Target::MasterSlider) {
             UpdateMasterFromX(x);
+            return;
+        }
+        if (drag.target == Target::InputSlider) {
+            UpdateInputFromX(x);
             return;
         }
         if (drag.target == Target::RowSlider) {
@@ -717,6 +754,16 @@ struct FlyoutWindow::Impl {
                 drag = hit;
                 SetCapture(hwnd);
                 UpdateMasterFromX(x);
+                break;
+            case Target::InputMute:
+                if (host != nullptr) {
+                    host->OnInputMuteToggled();
+                }
+                break;
+            case Target::InputSlider:
+                drag = hit;
+                SetCapture(hwnd);
+                UpdateInputFromX(x);
                 break;
             case Target::RowMute:
                 if (hit.index < model.apps.size() && host != nullptr) {
@@ -775,6 +822,12 @@ struct FlyoutWindow::Impl {
         if (target.action == WheelAction::MasterVolume) {
             if (host != nullptr) {
                 host->OnMasterWheel(delta);
+            }
+            return;
+        }
+        if (target.action == WheelAction::InputVolume) {
+            if (host != nullptr) {
+                host->OnInputVolumeWheel(delta);
             }
             return;
         }
@@ -1063,6 +1116,17 @@ struct FlyoutWindow::Impl {
         }
     }
 
+    void SetInputVolumeState(int percent, bool muted) {
+        if (model.inputVolumePercent == percent && model.inputMuted == muted) {
+            return;
+        }
+        model.inputVolumePercent = percent;
+        model.inputMuted = muted;
+        if (hwnd != nullptr && IsWindowVisible(hwnd) != FALSE) {
+            InvalidateRect(hwnd, nullptr, FALSE);
+        }
+    }
+
     void SetAppVolumeState(const std::wstring& key, int percent) {
         for (AppRow& app : model.apps) {
             if (app.key != key) {
@@ -1095,6 +1159,8 @@ struct FlyoutWindow::Impl {
             snapshot.masterMute = ToScreenPx(layoutLayout.masterMute);
             snapshot.masterSliderTrack = ToScreenPx(layoutLayout.masterSliderTrack);
             snapshot.inputSelector = ToScreenPx(layoutLayout.inputSelector);
+            snapshot.inputMute = ToScreenPx(layoutLayout.inputMute);
+            snapshot.inputSliderTrack = ToScreenPx(layoutLayout.inputSliderTrack);
             snapshot.list = ToScreenPx(
                 RectF{0.0f, layoutLayout.listTop, layoutLayout.width,
                       layoutLayout.listTop + layoutLayout.listViewportHeight});
@@ -1319,6 +1385,12 @@ void FlyoutWindow::SetModel(const UiModel& model) {
 void FlyoutWindow::SetMasterVolumeState(int percent, bool muted) {
     if (m_impl != nullptr) {
         m_impl->SetMasterVolumeState(percent, muted);
+    }
+}
+
+void FlyoutWindow::SetInputVolumeState(int percent, bool muted) {
+    if (m_impl != nullptr) {
+        m_impl->SetInputVolumeState(percent, muted);
     }
 }
 

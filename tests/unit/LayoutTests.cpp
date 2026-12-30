@@ -38,7 +38,10 @@ TEST(LayoutTests, EmptyModelHasCompactList) {
     EXPECT_FLOAT_EQ(layout.height, layout.listTop + layout::kEmptyListHeight + layout::kBottomPadding);
     EXPECT_TRUE(layout.rows.empty());
     EXPECT_LT(layout.outputSelector.bottom, layout.masterMute.bottom);
-    EXPECT_LT(layout.inputSelector.bottom, layout.dividerLabel.bottom);
+    EXPECT_LT(layout.inputSelector.bottom, layout.inputMute.bottom);
+    EXPECT_LE(layout.inputSelector.bottom, layout.inputMute.top + 0.01f);
+    EXPECT_LT(layout.inputMute.bottom, layout.dividerLabel.top);
+    EXPECT_LT(layout.inputSliderTrack.bottom, layout.dividerLabel.top);
     EXPECT_LE(layout.dividerLabel.bottom, layout.listTop + 0.01f);
 }
 
@@ -146,6 +149,22 @@ TEST(LayoutTests, WheelOverMasterSliderTargetsMasterVolume) {
     EXPECT_EQ(target.action, WheelAction::MasterVolume);
     EXPECT_EQ(ResolveWheelTarget(layout, 5.0f, 5.0f).action, WheelAction::None);
     EXPECT_EQ(ResolveWheelTarget(layout, layout.outputSelector.left + 4.0f, layout.outputSelector.top + 4.0f).action,
+              WheelAction::None);
+}
+
+TEST(LayoutTests, WheelOverInputSliderTargetsInputVolume) {
+    const FlyoutLayout layout = ComputeFlyoutLayout(MakeModel(2), 0.0f);
+    const RectF slider = layout.inputSlider;
+    const WheelTarget target = ResolveWheelTarget(layout, (slider.left + slider.right) * 0.5f,
+                                                  (slider.top + slider.bottom) * 0.5f);
+    EXPECT_EQ(target.action, WheelAction::InputVolume);
+    const RectF mute = layout.inputMute;
+    EXPECT_EQ(ResolveWheelTarget(layout, (mute.left + mute.right) * 0.5f, (mute.top + mute.bottom) * 0.5f).action,
+              WheelAction::None);
+    const RectF selector = layout.inputSelector;
+    EXPECT_EQ(ResolveWheelTarget(layout, (selector.left + selector.right) * 0.5f,
+                                 (selector.top + selector.bottom) * 0.5f)
+                  .action,
               WheelAction::None);
 }
 

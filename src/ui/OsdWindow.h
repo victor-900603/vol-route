@@ -9,6 +9,12 @@
 
 namespace volroute {
 
+// Distinguishes output (speaker glyph) from input (microphone glyph) overlays.
+enum class OsdChannel {
+    Output,
+    Input,
+};
+
 // Small always-on-top overlay shown after wheel adjustments. It never takes focus and hides
 // itself 1.5 seconds after the last update.
 class OsdWindow {
@@ -22,7 +28,9 @@ public:
     void Destroy();
 
     bool IsVisible() const;
-    void Show(const ThemeColors& colors, int percent, bool muted, ResolvedLanguage language);
+    OsdChannel Channel() const;
+    void Show(const ThemeColors& colors, int percent, bool muted, ResolvedLanguage language,
+              OsdChannel channel = OsdChannel::Output);
     void Hide();
 
 private:

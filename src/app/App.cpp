@@ -155,11 +155,15 @@ void App::RefreshAll() {
     double masterVolume = 1.0;
     bool masterMuted = false;
     bool masterValid = false;
+    double inputVolume = 1.0;
+    bool inputMuted = false;
+    bool inputValid = false;
     const bool audioReady = audio_.IsInitialized();
 
     if (audioReady) {
         audio_.RefreshEndpointRegistrations();
         masterValid = audio_.GetMasterVolume(masterVolume, masterMuted);
+        inputValid = audio_.GetInputVolume(inputVolume, inputMuted);
         defaultOutputId = audio_.GetDefaultDeviceId(Flow::Render);
         defaultInputId = audio_.GetDefaultDeviceId(Flow::Capture);
         const std::wstring defaultOutputKey = ToLowerInvariant(defaultOutputId);
@@ -267,6 +271,13 @@ void App::RefreshAll() {
         model_.masterMuted = masterMuted;
         if (model_.masterVolumePercent > kMinVolumePercent) {
             lastNonZeroMasterPercent_ = model_.masterVolumePercent;
+        }
+    }
+    if (inputValid) {
+        model_.inputVolumePercent = VolumeScalarToPercent(static_cast<float>(inputVolume));
+        model_.inputMuted = inputMuted;
+        if (model_.inputVolumePercent > kMinVolumePercent) {
+            lastNonZeroInputPercent_ = model_.inputVolumePercent;
         }
     }
     model_.outputDeviceId = defaultOutputId;
@@ -763,6 +774,60 @@ void App::OnMasterMuteToggled() {
     UpdatePresentation();
 }
 
+void App::OnInputVolumeChanged(int percent) {
+    const int clamped = ClampVolumePercent(percent);
+    model_.inputVolumePercent = clamped;
+    audio_.SetInputVolume(VolumePercentToScalar(clamped));
+    if (clamped > kMinVolumePercent) {
+        lastNonZeroInputPercent_ = clamped;
+    }
+    const bool shouldMute = clamped == kMinVolumePercent;
+    if (model_.inputMuted != shouldMute) {
+        model_.inputMuted = shouldMute;
+        audio_.SetInputMuted(shouldMute);
+    }
+    flyout_.SetInputVolumeState(clamped, model_.inputMuted);
+}
+
+void App::OnInputVolumeWheel(int wheelDelta) {
+    if (wheelDelta == 0) {
+        return;
+    }
+    const Settings& settings = config_->GetSettings();
+    const int next = inputWheelStepper_.Apply(model_.inputVolumePercent, wheelDelta, settings.wheelStepPercent);
+    if (next == model_.inputVolumePercent) {
+        return;
+    }
+    model_.inputVolumePercent = next;
+    audio_.SetInputVolume(VolumePercentToScalar(next));
+    if (next > kMinVolumePercent) {
+        lastNonZeroInputPercent_ = next;
+    }
+    const bool shouldMute = next == kMinVolumePercent;
+    if (model_.inputMuted != shouldMute) {
+        model_.inputMuted = shouldMute;
+        audio_.SetInputMuted(shouldMute);
+    }
+    osd_.Show(themeColors_, next, model_.inputMuted, model_.language, OsdChannel::Input);
+    flyout_.SetInputVolumeState(next, model_.inputMuted);
+}
+
+void App::OnInputMuteToggled() {
+    if (IsMasterMuted(model_.inputVolumePercent, model_.inputMuted)) {
+        if (model_.inputVolumePercent == kMinVolumePercent) {
+            const int restored = ClampVolumePercent(std::max(lastNonZeroInputPercent_, 1));
+            model_.inputVolumePercent = restored;
+            audio_.SetInputVolume(VolumePercentToScalar(restored));
+        }
+        model_.inputMuted = false;
+        audio_.SetInputMuted(false);
+    } else {
+        model_.inputMuted = true;
+        audio_.SetInputMuted(true);
+    }
+    flyout_.SetInputVolumeState(model_.inputVolumePercent, model_.inputMuted);
+}
+
 void App::OnDefaultDeviceSelected(Flow flow, const std::wstring& deviceId) {
     if (!deviceId.empty()) {
         audio_.SetDefaultDevice(flow, deviceId);
@@ -895,6 +960,7 @@ std::string App::BuildStateJson() {
     root["flyoutVisible"] = snapshot.visible;
     root["popupVisible"] = snapshot.popupVisible;
     root["osdVisible"] = osd_.IsVisible();
+    root["osdChannel"] = osd_.Channel() == OsdChannel::Input ? "input" : "output";
     root["scrollOffset"] = snapshot.scrollOffset;
     RECT trayRect{};
     const bool hasTrayRect = tray_.GetRect(trayRect);
@@ -906,6 +972,8 @@ std::string App::BuildStateJson() {
     model["routingAvailable"] = model_.routingAvailable;
     model["masterVolumePercent"] = model_.masterVolumePercent;
     model["masterMuted"] = model_.masterMuted;
+    model["inputVolumePercent"] = model_.inputVolumePercent;
+    model["inputMuted"] = model_.inputMuted;
     model["outputDeviceId"] = text(model_.outputDeviceId);
     model["outputDeviceName"] = text(model_.outputDeviceName);
     model["inputDeviceId"] = text(model_.inputDeviceId);
@@ -947,6 +1015,8 @@ std::string App::BuildStateJson() {
     layout["masterMute"] = rectJson(snapshot.masterMute);
     layout["masterSliderTrack"] = rectJson(snapshot.masterSliderTrack);
     layout["inputSelector"] = rectJson(snapshot.inputSelector);
+    layout["inputMute"] = rectJson(snapshot.inputMute);
+    layout["inputSliderTrack"] = rectJson(snapshot.inputSliderTrack);
     nlohmann::json rows = nlohmann::json::array();
     for (const FlyoutWindow::SnapshotRow& row : snapshot.rows) {
         rows.push_back({{"key", text(row.key)},

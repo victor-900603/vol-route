@@ -2,7 +2,7 @@
 
 English | [繁體中文](README.zh-TW.md)
 
-VolRoute is a lightweight Windows notification-area utility for managing audio per application. It opens a compact panel from the system tray where you can adjust the system volume, choose the default output and input devices, and set the volume, mute state, output device, and input device for each application. Settings are stored as per-application rules and applied automatically the next time an application starts.
+VolRoute is a lightweight Windows notification-area utility for managing audio per application. It opens a compact panel from the system tray where you can adjust the system output and input volume, choose the default output and input devices, and set the volume, mute state, output device, and input device for each application. Settings are stored as per-application rules and applied automatically the next time an application starts.
 
 ## Features
 
@@ -10,6 +10,7 @@ VolRoute is a lightweight Windows notification-area utility for managing audio p
 - Per-application output routing and input routing, stored in Windows through the persisted endpoint API and kept in VolRoute rules for applications that are not running.
 - System default output and input device selection.
 - System master volume and mute control from the panel.
+- Input device volume and mute control for the default capture endpoint from the panel.
 - Tray mouse wheel shortcut for the master volume: each wheel notch changes the volume by 2% (configurable), shows an on-screen display (OSD) for 1.5 seconds, and unmutes when the volume is raised.
 - Two-way synchronization with Windows: changes made through the panel, the Windows volume mixer, the Quick Settings flyout, hardware volume keys, or the Windows per-application device preferences are reflected in the panel and in VolRoute rules.
 - Interface language follows the Windows display language (Traditional Chinese or English) and can be overridden from the tray menu.
@@ -56,9 +57,11 @@ The scripts locate `cmake.exe` and `ctest.exe` on `PATH` first, then fall back t
   - Output device selector for the system default output.
   - Master mute button, master volume slider, and percentage.
   - Input device selector for the system default input.
+  - Input mute button, input volume slider, and percentage.
   - Application list. Only applications that currently have a playback or recording audio session are listed; saved rules for other applications stay stored and apply when they next open a session. Each row shows the application icon and name, the volume percentage, a mute button, a volume slider, an output device chip, and, when the application uses an input device, an input device chip. Select "Follow system default" in a chip menu to remove an application route.
 - Mouse wheel inside the panel:
   - Over the master volume slider adjusts the master volume by `wheelStepPercent` percent per notch, shows the OSD, and unmutes when the volume is raised.
+  - Over the input volume slider adjusts the input volume by `wheelStepPercent` percent per notch and shows the OSD with a microphone icon.
   - Over an application volume slider adjusts that application's volume by `wheelStepPercent` percent per notch and saves its rule.
   - Outside the sliders the wheel never changes a volume; it scrolls the application list when the list overflows and the pointer is inside the list.
 - Scroll the mouse wheel over the tray icon to change the master volume. Each notch steps by `wheelStepPercent` percent (default 2), shows the OSD for 1.5 seconds, and unmutes the master volume when the volume is raised. The `wheelEnabled` setting controls this tray shortcut; the panel wheel always uses `wheelStepPercent`.
@@ -97,7 +100,7 @@ VolRoute stores its configuration in `%APPDATA%\VolRoute\settings.json`. The fil
 
 ## How rules and Windows state interact
 
-- Master volume and mute are Windows endpoint state and are not duplicated in rules.
+- Master volume and mute, and input device volume and mute, are Windows endpoint state and are not duplicated in rules. Changes made through the panel, Quick Settings, Windows Settings, or hardware controls for the default input device are reflected in the panel through endpoint volume notifications; the tray icon and tooltip represent the master output volume only.
 - Application volume and mute are session state in Windows; Windows has no API to preset them for an application that is not running, so VolRoute keeps them in rules. When a new render session appears, its rule volume and mute are applied once. Changes made later through the Windows volume mixer are detected through `IAudioSessionEvents` and written back to the rule. Changes made through the panel update the rule immediately.
 - Application routing is persisted by Windows through the undocumented `Windows.Media.Internal.AudioPolicyConfig` activation factory (`SetPersistedDefaultAudioEndpoint` / `GetPersistedDefaultAudioEndpoint`). VolRoute applies a route to all running processes of the executable and stores the route in the rule so that it remains visible and can be applied to new processes. If a non-empty route rule differs from the Windows persisted route, the Windows value wins and updates the rule. Clearing a route removes the rule field and clears the persisted endpoint with a null string.
 - Changing the system default device through VolRoute sets the console, multimedia, and communications roles together. Windows normally allows these roles to be configured separately.
@@ -109,7 +112,7 @@ VolRoute stores its configuration in `%APPDATA%\VolRoute\settings.json`. The fil
 - Protected content paths may prevent routing or volume changes.
 - System sounds (process id 0) are skipped.
 - Input controls are shown for applications that currently own a capture session, have an input route rule, or appear in the Windows recent microphone list while the executable still exists or is running.
-- Only applications with an existing render or capture session, an existing rule, or a recent microphone entry are listed; an application that is simply running without an audio stream is not listed.
+- Only applications that currently own a playback or capture audio session are listed; an application that is simply running without an audio stream is not listed.
 
 ## Testing
 
@@ -125,15 +128,15 @@ Run the end-to-end tests in the default safe mode:
 .\scripts\e2e.ps1
 ```
 
-Safe mode never changes the system master volume, master mute, or default devices. Playback helpers are routed to a virtual output device (for example VB-Audio Virtual Cable) before they produce sound, and only checks that leave the system audio configuration untouched are executed. Checks that modify system audio are reported as skipped.
+Safe mode never changes the system master volume, master mute, input volume, input mute, or default devices. Playback helpers are routed to a virtual output device (for example VB-Audio Virtual Cable) before they produce sound, and only checks that leave the system audio configuration untouched are executed. Checks that modify system audio are reported as skipped.
 
-To include the system-level audio checks (master slider, master mute, default device switching, tray wheel and OSD), close any audio that should not be heard and run:
+To include the system-level audio checks (master slider, master mute, input volume slider, input mute, default device switching, tray wheel and OSD), close any audio that should not be heard and run:
 
 ```powershell
 .\scripts\e2e.ps1 -AllowAudioChanges
 ```
 
-The runner backs up and restores the master volume, master mute, and both default devices, and clears persisted routes of its helper processes.
+The runner backs up and restores the master volume, master mute, input volume, input mute, and both default devices, and clears persisted routes of its helper processes.
 
 Measure performance:
 

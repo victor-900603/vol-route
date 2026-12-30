@@ -38,7 +38,7 @@ main.cpp
 - Owns `IMMNotificationClient`, `IAudioSessionNotification`, `IAudioEndpointVolumeCallback`, and `IAudioSessionEvents` in one reference-counted implementation object that is owned by the service (the COM reference count does not delete it).
 - Registers session notifications on every active endpoint manager and keeps the managers alive until shutdown.
 - Caches `ISimpleAudioVolume` and `IAudioSessionControl` per flow so panel sliders update the live session immediately and disconnect notifications unregister cleanly.
-- Exposes master volume/mute, session volume/mute, default device switching, and persisted route get/set.
+- Exposes master volume/mute, input volume/mute, session volume/mute, default device switching, and persisted route get/set. Default output and input endpoints share one flow-indexed endpoint implementation.
 
 See [audio.md](audio.md) for API details and constraints.
 
@@ -58,7 +58,7 @@ See [audio.md](audio.md) for API details and constraints.
 - `Theme`: palette for light, dark, and high contrast themes, plus taskbar icon contrast.
 - `DrawUtil`: shared Direct2D helpers for pills, glyphs, labels, sliders, and rounded corners.
 - `FlyoutWindow`: borderless topmost tool window with a Direct2D/DirectWrite render target, application icon cache, hover and drag handling, scrollable application list, and a separate scrollable popup window for device menus. The popup window uses `WS_EX_NOACTIVATE` and handles `WM_MOUSEACTIVATE` with `MA_NOACTIVATE` so clicking an item does not deactivate the flyout.
-- `OsdWindow`: non-activating topmost OSD shown for 1.5 seconds by the tray wheel shortcut.
+- `OsdWindow`: non-activating topmost OSD shown for 1.5 seconds by the tray wheel shortcut and by volume wheel changes over the master or input slider. It records an `OsdChannel` (output or input) and uses a microphone glyph for input volume.
 
 ### src/app
 
@@ -68,13 +68,14 @@ See [audio.md](audio.md) for API details and constraints.
 - Handles tray notifications: left click toggles the flyout; right click shows the native context menu.
 - `RefreshAll` pipeline:
   1. Re-register newly added endpoints.
-  2. Read master volume/mute, default devices, and device lists.
+  2. Read master and input volume/mute, default devices, and device lists.
   3. Snapshot processes and enumerate render and capture sessions.
   4. Reconcile observed session state against rules (external changes made through Windows).
   5. Apply rules to new sessions and apply routes to processes that do not yet have the desired persisted route.
   6. Reconcile non-empty route rules with persisted routes.
   7. Build the catalog and update the flyout model, tray tooltip, and icon.
 - `OnWheel`: applies the wheel stepper, changes master volume, unmutes if needed, shows the OSD, and updates the tray icon and tooltip. `OnMasterWheel` from the panel shares the same adjustment path without the tray-only `wheelEnabled` gate.
+- `OnInputVolumeChanged`, `OnInputVolumeWheel`, and `OnInputMuteToggled`: mirror the master slider, wheel, and mute behavior on the default input endpoint, updating the flyout through `FlyoutWindow::SetInputVolumeState` and showing the OSD with `OsdChannel::Input` for wheel changes. Input volume state is not stored in rules and does not change the tray icon or tooltip.
 - `OnAppVolumeWheel`: steps the application volume with a per-application wheel stepper, applies the session volume, updates the rule, and updates the flyout row through `FlyoutWindow::SetAppVolumeState`.
 - `TestChannel`: optional named pipe server enabled with `--e2e-pipe=<name>` for the end-to-end runner. It handles `state`, `show`, and `quit` on the UI thread through `SendMessage`.
 
@@ -91,7 +92,7 @@ See [audio.md](audio.md) for API details and constraints.
 
 ## UI behavior
 
-- The flyout size is derived from the number of applications; the application list is capped at 420 dip and scrolls with the mouse wheel. `ResolveWheelTarget` decides what a panel wheel notch does: only the master slider and application volume sliders adjust volume, a scrollable application list scrolls when the pointer is outside the sliders, and every other position is ignored.
+- The flyout size is derived from the number of applications; the application list is capped at 420 dip and scrolls with the mouse wheel. `ResolveWheelTarget` decides what a panel wheel notch does: only the master slider, input volume slider, and application volume sliders adjust volume; a scrollable application list scrolls when the pointer is outside the sliders; every other position is ignored.
 - `WM_MOUSEWHEEL` uses the screen-space cursor position from `lParam` to pick the target, so the wheel acts on the control under the pointer rather than the focused control.
 - Each application row always shows an output device chip. The input chip appears only when `AppRow::showInput` is set.
 - Selecting an item in a selector or chip popup closes the popup and calls the host, which persists the rule or changes the system default device.

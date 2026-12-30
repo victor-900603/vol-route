@@ -75,6 +75,10 @@ struct FlyoutLayout {
     RectF masterPercent;
     RectF inputCaption;
     RectF inputSelector;
+    RectF inputMute;
+    RectF inputSlider;        // hit / drag area
+    RectF inputSliderTrack;   // horizontal span mapped to 0..100 %
+    RectF inputPercent;
     RectF dividerLabel;
 
     float listTop = 0.0f;
@@ -107,6 +111,7 @@ POINT ComputeFlyoutPosition(const RECT& workArea, int widthPx, int heightPx, con
 enum class WheelAction {
     None,
     MasterVolume,
+    InputVolume,
     AppVolume,
     ScrollList,
 };
@@ -116,7 +121,7 @@ struct WheelTarget {
     std::size_t appIndex = 0;
 };
 
-// Chooses what a mouse wheel notch does inside the flyout: only the master slider and
+// Chooses what a mouse wheel notch does inside the flyout: only the master, input and
 // application sliders adjust volume, a scrollable application list scrolls, and every other
 // position is ignored.
 WheelTarget ResolveWheelTarget(const FlyoutLayout& layout, float x, float y);

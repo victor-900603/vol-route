@@ -32,7 +32,13 @@ FlyoutLayout ComputeFlyoutLayout(const UiModel& model, float scrollOffset) {
     result.inputCaption = {left, y, right, y + kCaptionHeight};
     y += kCaptionHeight + kCaptionGap;
     result.inputSelector = {left, y, right, y + kSelectorHeight};
-    y += kSelectorHeight + 12.0f;
+    y += kSelectorHeight + kSectionGap;
+
+    result.inputMute = {left, y + 1.0f, left + 34.0f, y + 35.0f};
+    result.inputSlider = {left + 42.0f, y, right, y + kMasterHeight};
+    result.inputSliderTrack = {left + 44.0f, y + 10.0f, right - 48.0f, y + 26.0f};
+    result.inputPercent = {right - 44.0f, y, right, y + kMasterHeight};
+    y += kMasterHeight + 12.0f;
 
     result.dividerLabel = {left, y, right, y + kDividerHeight};
     y += kDividerHeight;
@@ -141,6 +147,9 @@ POINT ComputeFlyoutPosition(const RECT& workArea, int widthPx, int heightPx, con
 WheelTarget ResolveWheelTarget(const FlyoutLayout& layout, float x, float y) {
     if (layout.masterSlider.Contains(x, y)) {
         return WheelTarget{WheelAction::MasterVolume, 0};
+    }
+    if (layout.inputSlider.Contains(x, y)) {
+        return WheelTarget{WheelAction::InputVolume, 0};
     }
     if (layout.InList(x, y)) {
         for (const RowLayout& row : layout.rows) {

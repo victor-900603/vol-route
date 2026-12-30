@@ -90,7 +90,6 @@ struct AudioService::Impl final : public IMMNotificationClient,
                                    public IAudioSessionEvents {
     LONG m_refs = 1;
     bool m_initialized = false;
-    bool m_masterNotifyRegistered = false;
     // Unique per service instance; passed to every setter so its own notifications can be
     // ignored and only external changes trigger a full refresh.
     GUID m_eventContext{};
@@ -106,8 +105,13 @@ struct AudioService::Impl final : public IMMNotificationClient,
     WindowsDeleteStringFn m_windowsDeleteString = nullptr;
     WindowsGetStringRawBufferFn m_windowsGetStringRawBuffer = nullptr;
 
-    mutable ComPtr<IAudioEndpointVolume> m_masterVolume;
-    mutable std::wstring m_masterDeviceId;
+    struct EndpointState {
+        ComPtr<IAudioEndpointVolume> volume;
+        std::wstring deviceId;
+        bool notifyRegistered = false;
+    };
+    // Indexed by Flow (Render = master output, Capture = default microphone).
+    mutable std::array<EndpointState, 2> m_endpoints;
     mutable std::array<std::map<std::wstring, ComPtr<ISimpleAudioVolume>>, 2> m_sessionVolumes;
 
     std::set<std::wstring> m_registeredEndpoints;
@@ -308,12 +312,8 @@ struct AudioService::Impl final : public IMMNotificationClient,
         for (auto& volumes : m_sessionVolumes) {
             volumes.clear();
         }
-        if (m_masterVolume && m_masterNotifyRegistered) {
-            m_masterVolume->UnregisterControlChangeNotify(this);
-        }
-        m_masterNotifyRegistered = false;
-        m_masterVolume.Reset();
-        m_masterDeviceId.clear();
+        ReleaseEndpointVolume(Flow::Render);
+        ReleaseEndpointVolume(Flow::Capture);
         m_policyFactory.Reset();
         m_policyConfig.Reset();
         m_enumerator.Reset();
@@ -375,51 +375,55 @@ struct AudioService::Impl final : public IMMNotificationClient,
         return SUCCEEDED(consoleResult);
     }
 
-    bool EnsureMasterVolume() {
+    bool EnsureEndpointVolume(Flow flow) {
+        EndpointState& state = m_endpoints[static_cast<std::size_t>(flow)];
         if (!m_enumerator) {
             return false;
         }
         ComPtr<IMMDevice> device;
-        if (FAILED(m_enumerator->GetDefaultAudioEndpoint(eRender, eConsole, device.GetAddressOf())) || !device) {
-            ReleaseMasterVolume();
+        if (FAILED(m_enumerator->GetDefaultAudioEndpoint(ToDataFlow(flow), eConsole, device.GetAddressOf())) ||
+            !device) {
+            ReleaseEndpointVolume(flow);
             return false;
         }
         const std::wstring id = ReadDeviceId(device.Get());
-        if (m_masterVolume && id == m_masterDeviceId) {
+        if (state.volume && id == state.deviceId) {
             return true;
         }
-        ReleaseMasterVolume();
-        m_masterDeviceId = id;
+        ReleaseEndpointVolume(flow);
+        state.deviceId = id;
         ComPtr<IAudioEndpointVolume> volume;
         if (FAILED(device->Activate(__uuidof(IAudioEndpointVolume), CLSCTX_ALL, nullptr,
                                     reinterpret_cast<void**>(volume.GetAddressOf()))) ||
             !volume) {
             return false;
         }
-        m_masterVolume.Attach(volume.Detach());
-        m_masterNotifyRegistered = SUCCEEDED(m_masterVolume->RegisterControlChangeNotify(this));
-        return m_masterVolume != nullptr;
+        state.volume.Attach(volume.Detach());
+        state.notifyRegistered = SUCCEEDED(state.volume->RegisterControlChangeNotify(this));
+        return state.volume != nullptr;
     }
 
-    void ReleaseMasterVolume() {
-        if (m_masterVolume && m_masterNotifyRegistered) {
-            m_masterVolume->UnregisterControlChangeNotify(this);
+    void ReleaseEndpointVolume(Flow flow) {
+        EndpointState& state = m_endpoints[static_cast<std::size_t>(flow)];
+        if (state.volume && state.notifyRegistered) {
+            state.volume->UnregisterControlChangeNotify(this);
         }
-        m_masterNotifyRegistered = false;
-        m_masterVolume.Reset();
-        m_masterDeviceId.clear();
+        state.notifyRegistered = false;
+        state.volume.Reset();
+        state.deviceId.clear();
     }
 
-    bool GetMasterVolume(double& volume, bool& muted) {
-        if (!EnsureMasterVolume()) {
+    bool GetEndpointVolume(Flow flow, double& volume, bool& muted) {
+        if (!EnsureEndpointVolume(flow)) {
             return false;
         }
+        IAudioEndpointVolume* endpoint = m_endpoints[static_cast<std::size_t>(flow)].volume.Get();
         float level = 0.0f;
         BOOL mute = FALSE;
-        if (FAILED(m_masterVolume->GetMasterVolumeLevelScalar(&level))) {
+        if (FAILED(endpoint->GetMasterVolumeLevelScalar(&level))) {
             return false;
         }
-        if (FAILED(m_masterVolume->GetMute(&mute))) {
+        if (FAILED(endpoint->GetMute(&mute))) {
             return false;
         }
         volume = ClampUnit(static_cast<double>(level));
@@ -427,18 +431,44 @@ struct AudioService::Impl final : public IMMNotificationClient,
         return true;
     }
 
-    bool SetMasterVolume(double volume) {
-        if (!EnsureMasterVolume()) {
+    bool SetEndpointVolume(Flow flow, double volume) {
+        if (!EnsureEndpointVolume(flow)) {
             return false;
         }
-        return SUCCEEDED(m_masterVolume->SetMasterVolumeLevelScalar(static_cast<float>(ClampUnit(volume)), EventContext()));
+        return SUCCEEDED(m_endpoints[static_cast<std::size_t>(flow)].volume->SetMasterVolumeLevelScalar(
+            static_cast<float>(ClampUnit(volume)), EventContext()));
+    }
+
+    bool SetEndpointMuted(Flow flow, bool muted) {
+        if (!EnsureEndpointVolume(flow)) {
+            return false;
+        }
+        return SUCCEEDED(m_endpoints[static_cast<std::size_t>(flow)].volume->SetMute(muted ? TRUE : FALSE,
+                                                                                      EventContext()));
+    }
+
+    bool GetMasterVolume(double& volume, bool& muted) {
+        return GetEndpointVolume(Flow::Render, volume, muted);
+    }
+
+    bool SetMasterVolume(double volume) {
+        return SetEndpointVolume(Flow::Render, volume);
     }
 
     bool SetMasterMuted(bool muted) {
-        if (!EnsureMasterVolume()) {
-            return false;
-        }
-        return SUCCEEDED(m_masterVolume->SetMute(muted ? TRUE : FALSE, EventContext()));
+        return SetEndpointMuted(Flow::Render, muted);
+    }
+
+    bool GetInputVolume(double& volume, bool& muted) {
+        return GetEndpointVolume(Flow::Capture, volume, muted);
+    }
+
+    bool SetInputVolume(double volume) {
+        return SetEndpointVolume(Flow::Capture, volume);
+    }
+
+    bool SetInputMuted(bool muted) {
+        return SetEndpointMuted(Flow::Capture, muted);
     }
 
     std::vector<AudioSession> GetSessions(Flow flow) {
@@ -735,6 +765,18 @@ bool AudioService::SetMasterVolume(double volume) {
 
 bool AudioService::SetMasterMuted(bool muted) {
     return m_impl->SetMasterMuted(muted);
+}
+
+bool AudioService::GetInputVolume(double& volume, bool& muted) const {
+    return m_impl->GetInputVolume(volume, muted);
+}
+
+bool AudioService::SetInputVolume(double volume) {
+    return m_impl->SetInputVolume(volume);
+}
+
+bool AudioService::SetInputMuted(bool muted) {
+    return m_impl->SetInputMuted(muted);
 }
 
 std::vector<AudioSession> AudioService::GetSessions(Flow flow) const {

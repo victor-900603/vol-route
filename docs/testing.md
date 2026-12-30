@@ -11,7 +11,7 @@ Unit tests use GoogleTest and are registered with CTest through `gtest_discover_
 | Target | Focus |
 | --- | --- |
 | `volroute_core_tests` (60 tests) | Text helpers, endpoint id packing, volume curve and wheel stepper, localization, configuration serialization/validation/atomic save, catalog assembly and sorting, rule reconciliation, audio event context matching |
-| `volroute_ui_tests` (27 tests) | Flyout layout geometry, scrolling bounds, slider math, panel wheel targets, popup item construction, positioning, theme palettes, tray callback event decoding, GUID-based modify flags, tray badge rendering |
+| `volroute_ui_tests` (28 tests) | Flyout layout geometry, scrolling bounds, slider math, panel wheel targets (master, input, application, none), popup item construction, positioning, theme palettes, tray callback event decoding, GUID-based modify flags, tray badge rendering |
 
 Run the executables directly for GoogleTest filters:
 
@@ -40,9 +40,9 @@ The default run never changes the system master volume, master mute, or default 
 - Playback helpers are started through a gated mode. `TestTone play-gated` first opens a capture stream, writes a ready file, waits for the runner to set its persisted render route to a virtual output device detected by name (CABLE Input / VB-Audio / virtual audio), and only then starts the tone. If no virtual output is available, render tests are skipped.
 - Application volume and mute tests run against the virtual output only. The runner resets the helper session to 100% through the probe before dragging the slider so that the click always produces a change even though Windows remembers per-application volumes. Mouse wheel notches over the application slider are also checked in safe mode because they only change the helper session volume and its rule.
 - Application output and input routing tests use the virtual output and a second input device as targets. Clearing an output route stops the playing helper first and uses a capture-only idle helper as the process holding the route while the UI clears it, so the playing stream never falls back to physical speakers. `TestTone print-default` starts a short capture stream before querying because the persisted-route API rejects processes without an active audio session.
-- Changing the system default output or input device, master slider, master mute, and tray wheel checks are reported as skipped.
+- Changing the system default output or input device, master slider, master mute, input volume slider, input mute, and tray wheel checks are reported as skipped. The safe-mode capture tests exercise application routing and helper persisted routes only; the default capture endpoint volume and mute are left untouched.
 
-Verified result on the development machine in safe mode: 41 passed, 0 failed, 14 skipped.
+Verified result on the development machine in safe mode: 41 passed, 0 failed, 18 skipped.
 
 ### Full mode
 
@@ -50,7 +50,7 @@ Verified result on the development machine in safe mode: 41 passed, 0 failed, 14
 .\scripts\e2e.ps1 -AllowAudioChanges
 ```
 
-This adds the checks that modify system audio: master slider click and drag, master mute/unmute, system default output and input switching, tray wheel up/down, OSD visibility and 1.5 second auto-hide, and wheel unmute. TestTone output is still routed to a virtual output device when one is available. Before starting, the runner backs up the master volume, master mute, both default device ids; cleanup restores the audio state before the probe's `AudioService` is shut down and clears helper persisted routes and terminates helper processes. Use this mode only when system volume changes and a quiet test tone on a virtual device are acceptable.
+This adds the checks that modify system audio: master slider click and drag, master mute/unmute, input volume slider click and drag, input mute/unmute, input wheel with OSD channel check, system default output and input switching, tray wheel up/down, OSD visibility and 1.5 second auto-hide, and wheel unmute. TestTone output is still routed to a virtual output device when one is available. Before starting, the runner backs up the master volume, master mute, input volume, input mute, and both default device ids; cleanup restores the audio state before the probe's `AudioService` is shut down and clears helper persisted routes and terminates helper processes. Use this mode only when system volume changes and a quiet test tone on a virtual device are acceptable.
 
 ### Scenarios covered
 
@@ -64,7 +64,7 @@ This adds the checks that modify system audio: master slider click and drag, mas
 8. Capture creates a capture session and exposes the input chip; selecting an input device updates the row, settings, persisted capture route, and endpoint visible to a new process; "Follow system default" clears them.
 9. Esc closes the panel; clicking outside closes the panel.
 10. VolRoute exits cleanly on the `quit` command.
-11. Full mode only: master slider click and drag, master mute/unmute, default output and input switching, tray wheel steps and unmute, OSD shown and hidden after 1.5 seconds.
+11. Full mode only: master slider click and drag, master mute/unmute, input slider click and drag, input mute/unmute, wheel over the input slider with the input OSD channel, default output and input switching, tray wheel steps and unmute, OSD shown and hidden after 1.5 seconds.
 
 ### Tray icon in the overflow area
 
@@ -91,4 +91,5 @@ Windows 11 places newly registered notification icons in the overflow flyout. `S
 - External changes through the Windows volume mixer or Quick Settings update the panel within one notification round trip, and application volume/mute changes are written to `settings.json`.
 - Theme changes through Windows Settings rebuild colors through `WM_SETTINGCHANGE`.
 - Language override from the tray menu persists as `language` in `settings.json`.
-- With the panel open, wheel over the master slider changes the master volume by `wheelStepPercent` percent per notch and shows the OSD. Wheel over an application slider changes that application volume and saves its rule. Outside the sliders the wheel does not change any volume; when the application list overflows, it scrolls the list instead.
+- With the panel open, wheel over the master slider changes the master volume by `wheelStepPercent` percent per notch and shows the OSD; wheel over the input slider changes the default input volume and shows the OSD with a microphone icon. Wheel over an application slider changes that application volume and saves its rule. Outside the sliders the wheel does not change any volume; when the application list overflows, it scrolls the list instead.
+- Change the default input device volume or mute through Windows Quick Settings or Windows Settings while the panel is open. Expected: the input row in VolRoute updates through endpoint notifications without creating a rule, and the tray icon and tooltip remain tied to the master output volume.

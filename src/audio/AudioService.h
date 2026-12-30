@@ -50,6 +50,11 @@ public:
     bool SetMasterVolume(double volume);
     bool SetMasterMuted(bool muted);
 
+    // Volume and mute of the default capture endpoint (the microphone level).
+    bool GetInputVolume(double& volume, bool& muted) const;
+    bool SetInputVolume(double volume);
+    bool SetInputMuted(bool muted);
+
     // Enumerates sessions on every active endpoint of the flow. The returned instance
     // ids can be passed to SetSessionVolume / SetSessionMuted until the next call.
     std::vector<AudioSession> GetSessions(Flow flow) const;

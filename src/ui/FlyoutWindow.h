@@ -31,6 +31,7 @@ public:
     void SetModel(const UiModel& model);
     // Lightweight updates used while the master slider is dragged or the wheel changes a volume.
     void SetMasterVolumeState(int percent, bool muted);
+    void SetInputVolumeState(int percent, bool muted);
     void SetAppVolumeState(const std::wstring& key, int percent);
     void Show(const RECT* trayRect);
     void Hide(bool notifyHost);
@@ -54,6 +55,8 @@ public:
         RECT masterMute{};
         RECT masterSliderTrack{};
         RECT inputSelector{};
+        RECT inputMute{};
+        RECT inputSliderTrack{};
         std::vector<SnapshotRow> rows;
         std::vector<RECT> popupItemRects;
         std::vector<std::wstring> popupItemIds;

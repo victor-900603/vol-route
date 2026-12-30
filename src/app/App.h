@@ -43,6 +43,9 @@ public:
     void OnMasterVolumeChanged(int percent) override;
     void OnMasterWheel(int wheelDelta) override;
     void OnMasterMuteToggled() override;
+    void OnInputVolumeChanged(int percent) override;
+    void OnInputVolumeWheel(int wheelDelta) override;
+    void OnInputMuteToggled() override;
     void OnDefaultDeviceSelected(Flow flow, const std::wstring& deviceId) override;
     void OnAppVolumeChanged(const std::wstring& key, int percent) override;
     void OnAppVolumeWheel(const std::wstring& key, int wheelDelta) override;
@@ -90,6 +93,7 @@ private:
     bool trayIconLight_ = false;
     bool trayIconMuted_ = false;
     int lastNonZeroMasterPercent_ = 10;
+    int lastNonZeroInputPercent_ = 10;
 
     AudioService audio_;
     std::unique_ptr<ConfigStore> config_;
@@ -99,6 +103,7 @@ private:
     TrayIcon tray_;
     TrayWheelHook wheelHook_;
     WheelVolumeStepper wheelStepper_;
+    WheelVolumeStepper inputWheelStepper_;
     std::map<std::wstring, WheelVolumeStepper> appWheelSteppers_;
     TestChannel testChannel_;
 
