@@ -1,0 +1,65 @@
+#pragma once
+
+#include <cstdint>
+#include <map>
+#include <set>
+#include <string>
+#include <vector>
+
+#include "core/Config.h"
+
+namespace volroute {
+
+struct DeviceItem {
+    std::wstring id;
+    std::wstring name;
+    bool isDefault = false;
+};
+
+// Audio session data needed to build the application list. Populated from the audio layer.
+struct SessionInfo {
+    std::wstring instanceId;
+    std::wstring endpointId;
+    std::wstring exePath;
+    uint32_t pid = 0;
+    bool active = false;
+    double volume = 1.0;
+    bool muted = false;
+};
+
+struct AppRow {
+    std::wstring key;
+    std::wstring exePath;
+    std::wstring displayName;
+    int volumePercent = 100;
+    bool muted = false;
+    bool active = false;
+    bool running = false;
+    uint32_t pid = 0;
+    bool showInput = false;
+    std::wstring outputDeviceId;    // empty = follow system default
+    std::wstring outputDeviceName;
+    bool outputMissing = false;
+    std::wstring inputDeviceId;
+    std::wstring inputDeviceName;
+    bool inputMissing = false;
+};
+
+struct CatalogInput {
+    std::vector<SessionInfo> renderSessions;
+    std::vector<SessionInfo> captureSessions;
+    std::map<std::wstring, AppRule> rules;
+    std::set<std::wstring> recentMicApps;
+    std::map<std::wstring, std::wstring> persistedOutputRoutes;  // exeKey -> endpoint id ("" = default)
+    std::map<std::wstring, std::wstring> displayNames;          // exeKey -> friendly name
+    std::map<std::wstring, std::vector<uint32_t>> runningProcesses;
+    std::vector<DeviceItem> outputDevices;
+    std::vector<DeviceItem> inputDevices;
+};
+
+// Merges sessions, saved rules, recent microphone usage and process state into the rows
+// shown in the panel. Rows are ordered with playing applications first, then running
+// applications, then saved-only entries, each group sorted by display name.
+std::vector<AppRow> BuildAppCatalog(const CatalogInput& input);
+
+}  // namespace volroute
