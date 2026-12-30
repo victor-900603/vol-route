@@ -260,6 +260,9 @@ void App::RefreshAll() {
     if (masterValid) {
         model_.masterVolumePercent = VolumeScalarToPercent(static_cast<float>(masterVolume));
         model_.masterMuted = masterMuted;
+        if (model_.masterVolumePercent > kMinVolumePercent) {
+            lastNonZeroMasterPercent_ = model_.masterVolumePercent;
+        }
     }
     model_.outputDeviceId = defaultOutputId;
     model_.outputDeviceName.clear();
@@ -501,7 +504,7 @@ const std::wstring& App::DisplayNameFor(const std::wstring& key, const std::wstr
 // ---- Presentation -----------------------------------------------------------------
 
 void App::UpdateTrayIcon(bool force) {
-    const wchar_t glyph = model_.masterMuted ? kGlyphMute : kGlyphVolume;
+    const wchar_t glyph = IsMasterMuted(model_.masterVolumePercent, model_.masterMuted) ? kGlyphMute : kGlyphVolume;
     const bool light = systemTheme_.taskbarLight;
     if (!force && trayIcon_ != nullptr && glyph == trayIconGlyph_ && light == trayIconLight_) {
         return;
@@ -520,8 +523,8 @@ void App::UpdateTrayIcon(bool force) {
 }
 
 void App::UpdateTrayTooltip() {
-    const std::wstring tooltip =
-        FormatMasterVolumeTooltip(model_.masterVolumePercent, model_.masterMuted, model_.language);
+    const std::wstring tooltip = FormatMasterVolumeTooltip(
+        model_.masterVolumePercent, IsMasterMuted(model_.masterVolumePercent, model_.masterMuted), model_.language);
     tray_.SetTooltip(tooltip);
 }
 
@@ -628,9 +631,13 @@ void App::OnWheel(int delta) {
     }
     model_.masterVolumePercent = next;
     audio_.SetMasterVolume(VolumePercentToScalar(next));
-    if (model_.masterMuted) {
-        model_.masterMuted = false;
-        audio_.SetMasterMuted(false);
+    if (next > kMinVolumePercent) {
+        lastNonZeroMasterPercent_ = next;
+    }
+    const bool shouldMute = next == kMinVolumePercent;
+    if (model_.masterMuted != shouldMute) {
+        model_.masterMuted = shouldMute;
+        audio_.SetMasterMuted(shouldMute);
     }
     osd_.Show(themeColors_, next, model_.masterMuted, model_.language);
     if (flyout_.IsVisible()) {
@@ -681,12 +688,30 @@ void App::OnMasterVolumeChanged(int percent) {
     const int clamped = ClampVolumePercent(percent);
     model_.masterVolumePercent = clamped;
     audio_.SetMasterVolume(VolumePercentToScalar(clamped));
-    UpdateTrayTooltip();
+    if (clamped > kMinVolumePercent) {
+        lastNonZeroMasterPercent_ = clamped;
+    }
+    const bool shouldMute = clamped == kMinVolumePercent;
+    if (model_.masterMuted != shouldMute) {
+        model_.masterMuted = shouldMute;
+        audio_.SetMasterMuted(shouldMute);
+    }
+    UpdatePresentation();
 }
 
 void App::OnMasterMuteToggled() {
-    model_.masterMuted = !model_.masterMuted;
-    audio_.SetMasterMuted(model_.masterMuted);
+    if (IsMasterMuted(model_.masterVolumePercent, model_.masterMuted)) {
+        if (model_.masterVolumePercent == kMinVolumePercent) {
+            const int restored = ClampVolumePercent(std::max(lastNonZeroMasterPercent_, 1));
+            model_.masterVolumePercent = restored;
+            audio_.SetMasterVolume(VolumePercentToScalar(restored));
+        }
+        model_.masterMuted = false;
+        audio_.SetMasterMuted(false);
+    } else {
+        model_.masterMuted = true;
+        audio_.SetMasterMuted(true);
+    }
     UpdatePresentation();
 }
 

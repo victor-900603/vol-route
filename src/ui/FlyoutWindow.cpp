@@ -14,6 +14,7 @@
 #include <map>
 
 #include "core/Localization.h"
+#include "core/VolumeCurve.h"
 #include "platform/GlyphIcon.h"
 #include "ui/DrawUtil.h"
 #include "ui/Layout.h"
@@ -459,10 +460,11 @@ struct FlyoutWindow::Impl {
                                                layoutLayout.masterMute.right, layoutLayout.masterMute.bottom);
             target->FillRoundedRectangle(D2D1::RoundedRect(mb, 8.0f, 8.0f), MakeBrush(target, colors.controlHover).Get());
         }
-        DrawGlyph(target, glyphCenter.Get(), model.masterMuted ? kGlyphMute : kGlyphVolume, layoutLayout.masterMute,
-                  MakeBrush(target, model.masterMuted ? colors.mutedAccent : colors.text).Get());
+        const bool masterMuted = IsMasterMuted(model.masterVolumePercent, model.masterMuted);
+        DrawGlyph(target, glyphCenter.Get(), masterMuted ? kGlyphMute : kGlyphVolume, layoutLayout.masterMute,
+                  MakeBrush(target, masterMuted ? colors.mutedAccent : colors.text).Get());
         DrawSliderBar(target, layoutLayout.masterSliderTrack, model.masterVolumePercent, colors.track,
-                      model.masterMuted ? colors.textSecondary : colors.accent, colors.thumb);
+                      masterMuted ? colors.textSecondary : colors.accent, colors.thumb);
         DrawLabel(target, bodyRight.Get(), std::to_wstring(model.masterVolumePercent) + L"%",
                   layoutLayout.masterPercent, MakeBrush(target, colors.text).Get());
 

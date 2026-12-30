@@ -84,6 +84,7 @@ private:
     HICON trayIcon_ = nullptr;
     bool trayIconLight_ = false;
     wchar_t trayIconGlyph_ = 0;
+    int lastNonZeroMasterPercent_ = 10;
 
     AudioService audio_;
     std::unique_ptr<ConfigStore> config_;

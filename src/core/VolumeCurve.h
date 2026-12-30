@@ -14,6 +14,11 @@ int ClampVolumePercent(int percent);
 float VolumePercentToScalar(int percent);
 int VolumeScalarToPercent(float scalar);
 
+// Windows presents 0% volume as muted even when the endpoint mute flag is clear.
+inline bool IsMasterMuted(int percent, bool muted) noexcept {
+    return muted || percent <= kMinVolumePercent;
+}
+
 // Converts accumulated mouse wheel deltas into whole volume steps. High resolution
 // wheels and precision touchpads report deltas smaller than WHEEL_DELTA, so the
 // remainder is kept until it adds up to a full notch.

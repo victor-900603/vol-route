@@ -2,6 +2,8 @@
 
 #include <windows.h>
 
+#include "core/VolumeCurve.h"
+
 namespace volroute {
 
 namespace {
@@ -58,7 +60,7 @@ const wchar_t* Translate(Str id, ResolvedLanguage language) {
 }
 
 std::wstring FormatMasterVolumeTooltip(int percent, bool muted, ResolvedLanguage language) {
-    if (muted) {
+    if (IsMasterMuted(percent, muted)) {
         return Translate(Str::MutedTooltip, language);
     }
     return std::wstring(Translate(Str::MasterVolumeTooltipPrefix, language)) + std::to_wstring(percent) + L"%";

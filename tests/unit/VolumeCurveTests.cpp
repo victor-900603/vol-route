@@ -28,6 +28,14 @@ TEST(VolumeCurve, ScalarRoundsToNearestPercent) {
     EXPECT_EQ(VolumeScalarToPercent(1.5f), 100);
 }
 
+TEST(VolumeCurve, ZeroPercentCountsAsMuted) {
+    EXPECT_TRUE(IsMasterMuted(0, false));
+    EXPECT_TRUE(IsMasterMuted(0, true));
+    EXPECT_TRUE(IsMasterMuted(30, true));
+    EXPECT_FALSE(IsMasterMuted(30, false));
+    EXPECT_FALSE(IsMasterMuted(100, false));
+}
+
 TEST(WheelStepper, SingleNotchMovesOneStep) {
     WheelVolumeStepper stepper;
     EXPECT_EQ(stepper.Apply(40, 120, 2), 42);

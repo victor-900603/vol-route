@@ -9,6 +9,7 @@
 #include <cmath>
 #include <string>
 
+#include "core/VolumeCurve.h"
 #include "platform/GlyphIcon.h"
 #include "ui/DrawUtil.h"
 #include "ui/Layout.h"
@@ -176,7 +177,7 @@ struct OsdWindow::Impl {
         }
         colors = nextColors;
         percent = std::clamp(nextPercent, 0, 100);
-        muted = nextMuted;
+        muted = IsMasterMuted(percent, nextMuted);
         scale = static_cast<float>(GetDpiForSystem()) / 96.0f;
         const int widthPx = static_cast<int>(std::lround(kWidthDip * scale));
         const int heightPx = static_cast<int>(std::lround(kHeightDip * scale));

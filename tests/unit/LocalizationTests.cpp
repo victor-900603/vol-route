@@ -39,6 +39,8 @@ TEST(Localization, FormatsMasterVolumeTooltip) {
     EXPECT_EQ(FormatMasterVolumeTooltip(40, false, ResolvedLanguage::En), L"VolRoute - Master volume 40%");
     EXPECT_EQ(FormatMasterVolumeTooltip(40, true, ResolvedLanguage::ZhTw), L"VolRoute - 已靜音");
     EXPECT_EQ(FormatMasterVolumeTooltip(40, true, ResolvedLanguage::En), L"VolRoute - Muted");
+    EXPECT_EQ(FormatMasterVolumeTooltip(0, false, ResolvedLanguage::ZhTw), L"VolRoute - 已靜音");
+    EXPECT_EQ(FormatMasterVolumeTooltip(0, false, ResolvedLanguage::En), L"VolRoute - Muted");
 }
 
 TEST(Localization, FormatsChipLabels) {
