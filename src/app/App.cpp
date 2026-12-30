@@ -909,11 +909,12 @@ LRESULT App::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
     switch (message) {
         case messages::kTray: {
             const UINT event = TrayNotificationEvent(wParam, lParam);
-            // WM_CONTEXTMENU and WM_LBUTTONUP are the legacy equivalents (uVersion 0) of the
-            // version 4 events, kept as a fallback when the shell ignores the version request.
-            if (event == WM_CONTEXTMENU || event == WM_RBUTTONUP) {
+            // Version 4 notifications also forward raw mouse messages such as WM_LBUTTONDOWN and
+            // WM_LBUTTONUP; only the high-level events must trigger actions, otherwise a single
+            // click would toggle the flyout twice.
+            if (event == WM_CONTEXTMENU) {
                 ShowContextMenu();
-            } else if (event == NIN_SELECT || event == NIN_KEYSELECT || event == WM_LBUTTONUP) {
+            } else if (event == NIN_SELECT || event == NIN_KEYSELECT) {
                 ToggleFlyout();
             }
             return 0;
