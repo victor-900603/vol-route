@@ -25,5 +25,20 @@ TEST(TrayIconTests, PreservesHighWordIconId) {
     EXPECT_EQ(TrayNotificationEvent(0, payload), static_cast<UINT>(NIN_SELECT));
 }
 
+TEST(TrayIconTests, IconModifyKeepsGuidIdentity) {
+    const UINT flags = TrayModifyFlags(true, false);
+    EXPECT_EQ(flags & NIF_GUID, static_cast<UINT>(NIF_GUID));
+    EXPECT_EQ(flags & NIF_ICON, static_cast<UINT>(NIF_ICON));
+    EXPECT_EQ(flags & NIF_TIP, 0u);
+}
+
+TEST(TrayIconTests, TooltipModifyKeepsGuidIdentity) {
+    const UINT flags = TrayModifyFlags(false, true);
+    EXPECT_EQ(flags & NIF_GUID, static_cast<UINT>(NIF_GUID));
+    EXPECT_EQ(flags & NIF_TIP, static_cast<UINT>(NIF_TIP));
+    EXPECT_EQ(flags & NIF_SHOWTIP, static_cast<UINT>(NIF_SHOWTIP));
+    EXPECT_EQ(flags & NIF_ICON, 0u);
+}
+
 }  // namespace
 }  // namespace volroute

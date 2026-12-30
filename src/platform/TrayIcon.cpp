@@ -78,7 +78,7 @@ bool TrayIcon::SetIcon(HICON icon) {
         return false;
     }
     NOTIFYICONDATAW data = MakeData();
-    data.uFlags = NIF_ICON;
+    data.uFlags = TrayModifyFlags(true, false);
     return Shell_NotifyIconW(NIM_MODIFY, &data) != FALSE;
 }
 
@@ -88,7 +88,7 @@ bool TrayIcon::SetTooltip(const std::wstring& tooltip) {
         return false;
     }
     NOTIFYICONDATAW data = MakeData();
-    data.uFlags = NIF_TIP | NIF_SHOWTIP;
+    data.uFlags = TrayModifyFlags(false, true);
     return Shell_NotifyIconW(NIM_MODIFY, &data) != FALSE;
 }
 

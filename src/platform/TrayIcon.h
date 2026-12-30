@@ -16,6 +16,19 @@ inline UINT TrayNotificationEvent(WPARAM wParam, LPARAM lParam) noexcept {
     return LOWORD(lParam);
 }
 
+// Flags for NIM_MODIFY updates. The icon is identified by its stable GUID, so NIF_GUID must
+// stay set together with the fields being changed; otherwise the shell cannot find the icon.
+inline UINT TrayModifyFlags(bool updateIcon, bool updateTooltip) noexcept {
+    UINT flags = NIF_GUID;
+    if (updateIcon) {
+        flags |= NIF_ICON;
+    }
+    if (updateTooltip) {
+        flags |= NIF_TIP | NIF_SHOWTIP;
+    }
+    return flags;
+}
+
 // Notification-area icon identified by a stable GUID (version 4 notifications).
 // Callback message: LOWORD(lParam) carries the event (NIN_SELECT, NIN_KEYSELECT,
 // WM_CONTEXTMENU, ...), HIWORD(lParam) the icon id, wParam the cursor position.

@@ -11,7 +11,7 @@ Unit tests use GoogleTest and are registered with CTest through `gtest_discover_
 | Target | Focus |
 | --- | --- |
 | `volroute_core_tests` (54 tests) | Text helpers, endpoint id packing, volume curve and wheel stepper, localization, configuration serialization/validation/atomic save, catalog assembly and sorting, rule reconciliation |
-| `volroute_ui_tests` (19 tests) | Flyout layout geometry, scrolling bounds, slider math, popup item construction, positioning, theme palettes, tray callback event decoding |
+| `volroute_ui_tests` (21 tests) | Flyout layout geometry, scrolling bounds, slider math, popup item construction, positioning, theme palettes, tray callback event decoding and GUID-based modify flags |
 
 Run the executables directly for GoogleTest filters:
 
