@@ -58,9 +58,9 @@ The scripts locate `cmake.exe` and `ctest.exe` on `PATH` first, then fall back t
   - Input device selector for the system default input.
   - Application list. Only applications that currently have a playback or recording audio session are listed; saved rules for other applications stay stored and apply when they next open a session. Each row shows the application icon and name, the volume percentage, a mute button, a volume slider, an output device chip, and, when the application uses an input device, an input device chip. Select "Follow system default" in a chip menu to remove an application route.
 - Mouse wheel inside the panel:
-  - Over the master volume slider, or anywhere above the application list, adjusts the master volume by `wheelStepPercent` percent per notch, shows the OSD, and unmutes when the volume is raised. This also applies over an application row when the list does not overflow.
+  - Over the master volume slider adjusts the master volume by `wheelStepPercent` percent per notch, shows the OSD, and unmutes when the volume is raised.
   - Over an application volume slider adjusts that application's volume by `wheelStepPercent` percent per notch and saves its rule.
-  - Over an application list that overflows scrolls the list; rows outside their slider scroll the list instead of changing the application volume.
+  - Outside the sliders the wheel never changes a volume; it scrolls the application list when the list overflows and the pointer is inside the list.
 - Scroll the mouse wheel over the tray icon to change the master volume. Each notch steps by `wheelStepPercent` percent (default 2), shows the OSD for 1.5 seconds, and unmutes the master volume when the volume is raised. The `wheelEnabled` setting controls this tray shortcut; the panel wheel always uses `wheelStepPercent`.
 - A newly registered tray icon may be placed in the Windows 11 overflow flyout. Drag it onto the taskbar to keep it visible; the tray wheel shortcut and left-click activation require the icon to be reachable on the taskbar or in the opened overflow flyout.
 

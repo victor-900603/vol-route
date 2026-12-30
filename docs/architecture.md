@@ -91,7 +91,7 @@ See [audio.md](audio.md) for API details and constraints.
 
 ## UI behavior
 
-- The flyout size is derived from the number of applications; the application list is capped at 420 dip and scrolls with the mouse wheel. `ResolveWheelTarget` decides what a panel wheel notch does: a slider adjusts its own volume, a scrollable list scrolls, and anything else adjusts the master volume.
+- The flyout size is derived from the number of applications; the application list is capped at 420 dip and scrolls with the mouse wheel. `ResolveWheelTarget` decides what a panel wheel notch does: only the master slider and application volume sliders adjust volume, a scrollable application list scrolls when the pointer is outside the sliders, and every other position is ignored.
 - `WM_MOUSEWHEEL` uses the screen-space cursor position from `lParam` to pick the target, so the wheel acts on the control under the pointer rather than the focused control.
 - Each application row always shows an output device chip. The input chip appears only when `AppRow::showInput` is set.
 - Selecting an item in a selector or chip popup closes the popup and calls the host, which persists the rule or changes the system default device.

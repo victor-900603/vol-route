@@ -151,13 +151,8 @@ WheelTarget ResolveWheelTarget(const FlyoutLayout& layout, float x, float y) {
         if (layout.maxScroll > 0.0f) {
             return WheelTarget{WheelAction::ScrollList, 0};
         }
-        for (const RowLayout& row : layout.rows) {
-            if (row.card.Contains(x, y)) {
-                return WheelTarget{WheelAction::AppVolume, row.index};
-            }
-        }
     }
-    return WheelTarget{WheelAction::MasterVolume, 0};
+    return WheelTarget{};
 }
 
 std::vector<PopupItem> BuildDevicePopupItems(const UiModel& model, Flow flow, const std::wstring& appKey) {

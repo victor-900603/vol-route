@@ -105,19 +105,20 @@ float SliderThumbX(int percent, const RectF& track);
 POINT ComputeFlyoutPosition(const RECT& workArea, int widthPx, int heightPx, const RECT* trayRect);
 
 enum class WheelAction {
+    None,
     MasterVolume,
     AppVolume,
     ScrollList,
 };
 
 struct WheelTarget {
-    WheelAction action = WheelAction::MasterVolume;
+    WheelAction action = WheelAction::None;
     std::size_t appIndex = 0;
 };
 
-// Chooses what a mouse wheel notch does inside the flyout: sliders adjust their own volume,
-// a scrollable application list scrolls, and everywhere else (including rows when the list
-// does not overflow) adjusts the master volume.
+// Chooses what a mouse wheel notch does inside the flyout: only the master slider and
+// application sliders adjust volume, a scrollable application list scrolls, and every other
+// position is ignored.
 WheelTarget ResolveWheelTarget(const FlyoutLayout& layout, float x, float y);
 
 struct PopupItem {

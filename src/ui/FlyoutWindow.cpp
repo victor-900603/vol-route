@@ -778,6 +778,9 @@ struct FlyoutWindow::Impl {
             }
             return;
         }
+        if (target.action != WheelAction::ScrollList) {
+            return;
+        }
         const float steps = static_cast<float>(delta) / static_cast<float>(WHEEL_DELTA);
         const float next =
             ClampScrollOffset(scrollOffset - steps * kScrollStepDip, layoutLayout.contentHeight,

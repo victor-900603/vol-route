@@ -42,7 +42,7 @@ The default run never changes the system master volume, master mute, or default 
 - Application output and input routing tests use the virtual output and a second input device as targets. Clearing an output route stops the playing helper first and uses a capture-only idle helper as the process holding the route while the UI clears it, so the playing stream never falls back to physical speakers. `TestTone print-default` starts a short capture stream before querying because the persisted-route API rejects processes without an active audio session.
 - Changing the system default output or input device, master slider, master mute, and tray wheel checks are reported as skipped.
 
-Verified result on the development machine in safe mode: 40 passed, 0 failed, 14 skipped.
+Verified result on the development machine in safe mode: 41 passed, 0 failed, 14 skipped.
 
 ### Full mode
 
@@ -91,4 +91,4 @@ Windows 11 places newly registered notification icons in the overflow flyout. `S
 - External changes through the Windows volume mixer or Quick Settings update the panel within one notification round trip, and application volume/mute changes are written to `settings.json`.
 - Theme changes through Windows Settings rebuild colors through `WM_SETTINGCHANGE`.
 - Language override from the tray menu persists as `language` in `settings.json`.
-- With the panel open, wheel over the master slider or any area above the application list changes the master volume by `wheelStepPercent` percent per notch and shows the OSD. Wheel over an application slider changes that application volume and saves its rule. When the application list overflows, wheel over rows outside their slider scrolls the list.
+- With the panel open, wheel over the master slider changes the master volume by `wheelStepPercent` percent per notch and shows the OSD. Wheel over an application slider changes that application volume and saves its rule. Outside the sliders the wheel does not change any volume; when the application list overflows, it scrolls the list instead.

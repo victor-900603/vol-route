@@ -1069,6 +1069,17 @@ int RunTests(const std::filesystem::path& volrouteExe, const std::filesystem::pa
                     return SettingNumber(s, testToneKey, "volume", volume) &&
                            std::fabs(volume - targetScalar) <= 0.02;
                 });
+                // Outside the slider the wheel must not change the application volume.
+                SendMouseMove(client.left + 30, sliderTrack.cy());
+                Sleep(40);
+                SendWheel(-WHEEL_DELTA);
+                Sleep(150);
+                state = GetState(pipe);
+                const json* unchangedRow = FindAppByKey(state, testToneKey);
+                const int unchangedPercent = unchangedRow != nullptr ? unchangedRow->value("volumePercent", -1) : -1;
+                Check(unchangedPercent == targetPercent, "wheel outside the application slider leaves the volume unchanged",
+                      "expected=" + std::to_string(targetPercent) + "% reported=" +
+                          std::to_string(unchangedPercent) + "%");
             }
 
             // Restart the application and confirm the rule is applied automatically.
