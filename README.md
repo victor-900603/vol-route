@@ -56,7 +56,7 @@ The scripts locate `cmake.exe` and `ctest.exe` on `PATH` first, then fall back t
   - Output device selector for the system default output.
   - Master mute button, master volume slider, and percentage.
   - Input device selector for the system default input.
-  - Application list. Each row shows the application icon and name, the volume percentage, a mute button, a volume slider, an output device chip, and, when the application uses an input device, an input device chip. Select "Follow system default" in a chip menu to remove an application route.
+  - Application list. Only applications that currently have a playback or recording audio session are listed; saved rules for other applications stay stored and apply when they next open a session. Each row shows the application icon and name, the volume percentage, a mute button, a volume slider, an output device chip, and, when the application uses an input device, an input device chip. Select "Follow system default" in a chip menu to remove an application route.
 - Scroll the application list with the mouse wheel while the pointer is over it.
 - Scroll the mouse wheel over the tray icon to change the master volume. Each notch steps by `wheelStepPercent` percent (default 2), shows the OSD for 1.5 seconds, and unmutes the master volume when the volume is raised.
 - A newly registered tray icon may be placed in the Windows 11 overflow flyout. Drag it onto the taskbar to keep it visible; the tray wheel shortcut and left-click activation require the icon to be reachable on the taskbar or in the opened overflow flyout.

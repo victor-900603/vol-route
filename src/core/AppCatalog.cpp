@@ -110,19 +110,9 @@ std::vector<AppRow> BuildAppCatalog(const CatalogInput& input) {
         }
     }
 
-    for (const auto& [key, rule] : input.rules) {
-        if (rule.Empty()) {
-            continue;
-        }
-        getApp(key, key);
-    }
-
-    for (const std::wstring& key : input.recentMicApps) {
-        if (!key.empty()) {
-            getApp(key, key);
-        }
-    }
-
+    // Only applications with a current render or capture session are listed. Saved rules and
+    // recent microphone history never add rows on their own; they still apply to the rows of
+    // session-owning applications.
     const DeviceNameLookup outputs(input.outputDevices);
     const DeviceNameLookup inputs(input.inputDevices);
 

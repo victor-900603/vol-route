@@ -63,7 +63,7 @@ The methods behave as follows:
 
 ## Model display rules
 
-- An application row is shown when it has at least one render or capture session, a saved rule, or a recent microphone entry whose executable still exists or is running.
+- An application row is shown only when the application currently owns at least one render or capture session. Saved rules and recent microphone history never create rows on their own; saved rules remain stored and are applied when the application later opens a session.
 - Volume and mute come from the active (or first) render session, otherwise from the rule, otherwise from 100%.
 - Output device: rule value if non-empty, otherwise the process's persisted route read back from Windows. Input device: rule value if non-empty.
 - A configured device id that is not in the active device list is marked as unavailable; Windows falls back to the system default for such a route.

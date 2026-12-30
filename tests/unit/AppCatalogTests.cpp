@@ -59,7 +59,7 @@ TEST(AppCatalog, GroupsSessionsByExecutable) {
     EXPECT_EQ(music.exePath, L"C:\\Apps\\Music.exe");
 }
 
-TEST(AppCatalog, SortsActiveThenRunningThenSavedOnly) {
+TEST(AppCatalog, SortsActiveBeforeInactiveAndSkipsRuledOnlyApps) {
     CatalogInput input;
     input.renderSessions = {
         MakeSession(L"C:\\Apps\\Idle.exe", 1, false, 1.0),
@@ -71,13 +71,9 @@ TEST(AppCatalog, SortsActiveThenRunningThenSavedOnly) {
     input.rules[L"c:\\apps\\saved.exe"] = saved;
 
     const auto rows = BuildAppCatalog(input);
-    ASSERT_EQ(rows.size(), 3u);
+    ASSERT_EQ(rows.size(), 2u);
     EXPECT_EQ(rows[0].key, L"c:\\apps\\playing.exe");
     EXPECT_EQ(rows[1].key, L"c:\\apps\\idle.exe");
-    EXPECT_EQ(rows[2].key, L"c:\\apps\\saved.exe");
-    EXPECT_EQ(rows[2].volumePercent, 50);
-    EXPECT_TRUE(rows[2].running);
-    EXPECT_EQ(rows[2].pid, 3u);
 }
 
 TEST(AppCatalog, UsesFriendlyNamesFromInput) {
@@ -102,14 +98,21 @@ TEST(AppCatalog, CaptureSessionShowsInputSelector) {
     EXPECT_FALSE(rows[0].inputMissing);
 }
 
-TEST(AppCatalog, RecentMicHistoryShowsRowWithInputSelector) {
+TEST(AppCatalog, RecentMicHistoryDoesNotCreateRows) {
     CatalogInput input;
+    input.recentMicApps = {L"c:\\apps\\meeting.exe"};
+    EXPECT_TRUE(BuildAppCatalog(input).empty());
+}
+
+TEST(AppCatalog, RecentMicHistoryShowsInputSelectorOnSessionRow) {
+    CatalogInput input;
+    input.renderSessions = {MakeSession(L"C:\\Apps\\Meeting.exe", 7, true, 1.0)};
     input.recentMicApps = {L"c:\\apps\\meeting.exe"};
     const auto rows = BuildAppCatalog(input);
     ASSERT_EQ(rows.size(), 1u);
-    EXPECT_EQ(rows[0].displayName, L"meeting");
+    EXPECT_EQ(rows[0].displayName, L"Meeting");
     EXPECT_TRUE(rows[0].showInput);
-    EXPECT_FALSE(rows[0].running);
+    EXPECT_TRUE(rows[0].running);
 }
 
 TEST(AppCatalog, ResolvesRuleDevicesAndMissingDevices) {
@@ -144,19 +147,28 @@ TEST(AppCatalog, FallsBackToPersistedRouteWhenRuleHasNoDevice) {
     EXPECT_EQ(rows[0].outputDeviceName, L"耳機");
 }
 
-TEST(AppCatalog, SavedOnlyRowUsesRuleVolumeAndNotRunning) {
+TEST(AppCatalog, RulesWithoutSessionsDoNotCreateRows) {
     CatalogInput input;
     AppRule rule;
     rule.volume = 0.256;
     rule.muted = true;
     input.rules[L"c:\\apps\\game.exe"] = rule;
+    EXPECT_TRUE(BuildAppCatalog(input).empty());
+}
+
+TEST(AppCatalog, CaptureOnlyRowUsesRuleVolumeAndMute) {
+    CatalogInput input;
+    input.captureSessions = {MakeSession(L"C:\\Apps\\Recorder.exe", 9, false, 1.0)};
+    AppRule rule;
+    rule.volume = 0.256;
+    rule.muted = true;
+    input.rules[L"c:\\apps\\recorder.exe"] = rule;
     const auto rows = BuildAppCatalog(input);
     ASSERT_EQ(rows.size(), 1u);
     EXPECT_EQ(rows[0].volumePercent, 26);
     EXPECT_TRUE(rows[0].muted);
-    EXPECT_FALSE(rows[0].running);
-    EXPECT_EQ(rows[0].pid, 0u);
-    EXPECT_FALSE(rows[0].showInput);
+    EXPECT_TRUE(rows[0].showInput);
+    EXPECT_FALSE(rows[0].active);
 }
 
 TEST(AppCatalog, EmptyRulesAreIgnored) {

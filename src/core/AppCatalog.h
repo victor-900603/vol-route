@@ -49,7 +49,7 @@ struct CatalogInput {
     std::vector<SessionInfo> renderSessions;
     std::vector<SessionInfo> captureSessions;
     std::map<std::wstring, AppRule> rules;
-    std::set<std::wstring> recentMicApps;
+    std::set<std::wstring> recentMicApps;  // used only to expose the input chip on session rows
     std::map<std::wstring, std::wstring> persistedOutputRoutes;  // exeKey -> endpoint id ("" = default)
     std::map<std::wstring, std::wstring> displayNames;          // exeKey -> friendly name
     std::map<std::wstring, std::vector<uint32_t>> runningProcesses;
@@ -57,9 +57,10 @@ struct CatalogInput {
     std::vector<DeviceItem> inputDevices;
 };
 
-// Merges sessions, saved rules, recent microphone usage and process state into the rows
-// shown in the panel. Rows are ordered with playing applications first, then running
-// applications, then saved-only entries, each group sorted by display name.
+// Builds the rows shown in the panel from applications that currently own at least one
+// render or capture session. Saved rules and recent microphone usage decorate those rows.
+// Rows are ordered with playing applications first, then running applications, each group
+// sorted by display name.
 std::vector<AppRow> BuildAppCatalog(const CatalogInput& input);
 
 }  // namespace volroute
