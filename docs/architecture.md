@@ -46,7 +46,7 @@ See [audio.md](audio.md) for API details and constraints.
 
 - `TrayIcon`: `Shell_NotifyIcon` with a fixed GUID and `NOTIFYICON_VERSION_4`, tooltip, icon updates, and `Shell_NotifyIconGetRect`.
 - `TrayWheelHook`: `WH_MOUSE_LL` hook that posts a private message only when a wheel event occurs while the cursor is inside the tray icon rectangle.
-- `GlyphIcon`: renders a Segoe Fluent Icons glyph into an HICON at runtime using the taskbar theme color.
+- `GlyphIcon`: renders Segoe Fluent Icons glyphs for panel and OSD controls, and draws the custom tray badge (rounded square with equalizer bars, diagonal slash while muted) with 4x supersampling into an HICON using the taskbar theme color.
 - `Processes`: Toolhelp32 snapshot, `QueryFullProcessImageNameW`, executable file description, and recent microphone entries from the consent store registry key.
 - `SystemTheme`: taskbar and application light/dark preference and high contrast flag.
 - `AutoStart`: current user Run key value.

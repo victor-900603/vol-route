@@ -51,5 +51,5 @@ Startup times in repeated shorter runs were 112 to 131 ms.
 - The flyout window is created once at startup but its Direct2D render target, DirectWrite formats, WIC factory, and application icon bitmaps are created lazily on the first paint. Device resources are released and recreated on `D2DERR_RECREATE_TARGET`.
 - Application icons are cached per lowercased executable path for the lifetime of a device-resource set.
 - Refresh work is batched: a flood of session notifications results in one refresh; slider drags update the cached session and endpoint directly and repaint without re-enumerating sessions.
-- The tray icon is a small runtime-rendered glyph bitmap rather than embedded image resources.
+- The tray icon is a small runtime-rendered badge bitmap rather than embedded image resources, and is rebuilt only when the muted state or taskbar theme changes.
 - The settings file is only written when a rule or setting actually changes.

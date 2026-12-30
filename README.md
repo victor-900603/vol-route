@@ -15,7 +15,7 @@ VolRoute is a lightweight Windows notification-area utility for managing audio p
 - Interface language follows the Windows display language (Traditional Chinese or English) and can be overridden from the tray menu.
 - Light, dark, and system themes; high contrast colors are respected.
 - Start with Windows option, stored in the current user's Run key.
-- Tray icon is rendered at runtime; there are no image or resource dependencies.
+- Tray icon is a custom rounded mixer badge rendered at runtime, distinct from the Windows speaker icon and crossed out while muted; there are no image or resource dependencies.
 - No background polling: audio changes are delivered through Core Audio notifications, the UI is created lazily, and only the OSD uses a timer.
 
 ## Requirements

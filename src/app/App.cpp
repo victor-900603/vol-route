@@ -24,8 +24,6 @@ namespace volroute {
 namespace {
 
 constexpr wchar_t kHiddenClass[] = L"VolRoute.HiddenWindow";
-constexpr wchar_t kGlyphVolume = 0xE767;
-constexpr wchar_t kGlyphMute = 0xE74F;
 constexpr GUID kTrayGuid = {0x7f3c2d5a, 0x9b1e, 0x4c8a, {0xa6, 0xd2, 0x5e, 0x4f, 0x8b, 0x1c, 0x3a, 0x70}};
 constexpr ULONGLONG kToggleSuppressMs = 200;
 constexpr UINT_PTR kSaveTimerId = 1;
@@ -511,12 +509,12 @@ const std::wstring& App::DisplayNameFor(const std::wstring& key, const std::wstr
 // ---- Presentation -----------------------------------------------------------------
 
 void App::UpdateTrayIcon(bool force) {
-    const wchar_t glyph = IsMasterMuted(model_.masterVolumePercent, model_.masterMuted) ? kGlyphMute : kGlyphVolume;
+    const bool muted = IsMasterMuted(model_.masterVolumePercent, model_.masterMuted);
     const bool light = systemTheme_.taskbarLight;
-    if (!force && trayIcon_ != nullptr && glyph == trayIconGlyph_ && light == trayIconLight_) {
+    if (!force && trayIcon_ != nullptr && muted == trayIconMuted_ && light == trayIconLight_) {
         return;
     }
-    HICON icon = RenderGlyphIcon(glyph, GetSystemMetrics(SM_CXSMICON), TrayIconColor(systemTheme_));
+    HICON icon = RenderTrayStatusIcon(muted, GetSystemMetrics(SM_CXSMICON), TrayIconColor(systemTheme_));
     if (icon == nullptr) {
         return;
     }
@@ -525,7 +523,7 @@ void App::UpdateTrayIcon(bool force) {
         DestroyIcon(trayIcon_);
     }
     trayIcon_ = icon;
-    trayIconGlyph_ = glyph;
+    trayIconMuted_ = muted;
     trayIconLight_ = light;
 }
 

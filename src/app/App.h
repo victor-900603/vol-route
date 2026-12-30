@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include <windows.h>
 
@@ -85,7 +85,7 @@ private:
     UINT taskbarCreatedMessage_ = 0;
     HICON trayIcon_ = nullptr;
     bool trayIconLight_ = false;
-    wchar_t trayIconGlyph_ = 0;
+    bool trayIconMuted_ = false;
     int lastNonZeroMasterPercent_ = 10;
 
     AudioService audio_;
