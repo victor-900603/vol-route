@@ -104,6 +104,22 @@ float SliderThumbX(int percent, const RectF& track);
 // when the icon is not visible (for example inside the overflow flyout).
 POINT ComputeFlyoutPosition(const RECT& workArea, int widthPx, int heightPx, const RECT* trayRect);
 
+enum class WheelAction {
+    MasterVolume,
+    AppVolume,
+    ScrollList,
+};
+
+struct WheelTarget {
+    WheelAction action = WheelAction::MasterVolume;
+    std::size_t appIndex = 0;
+};
+
+// Chooses what a mouse wheel notch does inside the flyout: sliders adjust their own volume,
+// a scrollable application list scrolls, and everywhere else (including rows when the list
+// does not overflow) adjusts the master volume.
+WheelTarget ResolveWheelTarget(const FlyoutLayout& layout, float x, float y);
+
 struct PopupItem {
     std::wstring id;  // endpoint id; empty means "follow system default"
     std::wstring label;

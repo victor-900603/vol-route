@@ -757,8 +757,25 @@ struct FlyoutWindow::Impl {
         }
     }
 
-    void OnMouseWheel(int delta) {
-        if (popupVisible || layoutLayout.maxScroll <= 0.0f) {
+    void OnMouseWheel(int delta, int screenX, int screenY) {
+        if (popupVisible || delta == 0) {
+            return;
+        }
+        POINT point{screenX, screenY};
+        ScreenToClient(hwnd, &point);
+        const float x = static_cast<float>(point.x) / scale;
+        const float y = static_cast<float>(point.y) / scale;
+        const WheelTarget target = ResolveWheelTarget(layoutLayout, x, y);
+        if (target.action == WheelAction::AppVolume) {
+            if (host != nullptr && target.appIndex < model.apps.size()) {
+                host->OnAppVolumeWheel(model.apps[target.appIndex].key, delta);
+            }
+            return;
+        }
+        if (target.action == WheelAction::MasterVolume) {
+            if (host != nullptr) {
+                host->OnMasterWheel(delta);
+            }
             return;
         }
         const float steps = static_cast<float>(delta) / static_cast<float>(WHEEL_DELTA);
@@ -1043,6 +1060,22 @@ struct FlyoutWindow::Impl {
         }
     }
 
+    void SetAppVolumeState(const std::wstring& key, int percent) {
+        for (AppRow& app : model.apps) {
+            if (app.key != key) {
+                continue;
+            }
+            if (app.volumePercent == percent) {
+                return;
+            }
+            app.volumePercent = percent;
+            if (hwnd != nullptr && IsWindowVisible(hwnd) != FALSE) {
+                InvalidateRect(hwnd, nullptr, FALSE);
+            }
+            return;
+        }
+    }
+
     FlyoutWindow::Snapshot GetSnapshot() const {
         FlyoutWindow::Snapshot snapshot;
         if (hwnd == nullptr) {
@@ -1134,7 +1167,7 @@ struct FlyoutWindow::Impl {
                 self->drag = Hit{};
                 return 0;
             case WM_MOUSEWHEEL:
-                self->OnMouseWheel(GET_WHEEL_DELTA_WPARAM(wParam));
+                self->OnMouseWheel(GET_WHEEL_DELTA_WPARAM(wParam), GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
                 return 0;
             case WM_KEYDOWN:
                 if (wParam == VK_ESCAPE) {
@@ -1283,6 +1316,12 @@ void FlyoutWindow::SetModel(const UiModel& model) {
 void FlyoutWindow::SetMasterVolumeState(int percent, bool muted) {
     if (m_impl != nullptr) {
         m_impl->SetMasterVolumeState(percent, muted);
+    }
+}
+
+void FlyoutWindow::SetAppVolumeState(const std::wstring& key, int percent) {
+    if (m_impl != nullptr) {
+        m_impl->SetAppVolumeState(key, percent);
     }
 }
 

@@ -41,9 +41,11 @@ public:
 
     // IUiHost
     void OnMasterVolumeChanged(int percent) override;
+    void OnMasterWheel(int wheelDelta) override;
     void OnMasterMuteToggled() override;
     void OnDefaultDeviceSelected(Flow flow, const std::wstring& deviceId) override;
     void OnAppVolumeChanged(const std::wstring& key, int percent) override;
+    void OnAppVolumeWheel(const std::wstring& key, int wheelDelta) override;
     void OnAppMuteToggled(const std::wstring& key) override;
     void OnAppRouteSelected(const std::wstring& key, Flow flow, const std::wstring& deviceId) override;
     void OnFlyoutHidden() override;
@@ -67,6 +69,7 @@ private:
     void ShowFlyout();
     void ShowContextMenu();
     void OnWheel(int delta);
+    void AdjustMasterVolumeByWheel(int delta);
     void OnSettingChange();
     void OnAudioChanged();
 
@@ -96,6 +99,7 @@ private:
     TrayIcon tray_;
     TrayWheelHook wheelHook_;
     WheelVolumeStepper wheelStepper_;
+    std::map<std::wstring, WheelVolumeStepper> appWheelSteppers_;
     TestChannel testChannel_;
 
     UiModel model_;

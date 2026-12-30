@@ -645,6 +645,14 @@ void App::OnWheel(int delta) {
     if (!settings.wheelEnabled || delta == 0) {
         return;
     }
+    AdjustMasterVolumeByWheel(delta);
+}
+
+void App::AdjustMasterVolumeByWheel(int delta) {
+    if (delta == 0) {
+        return;
+    }
+    const Settings& settings = config_->GetSettings();
     const int next = wheelStepper_.Apply(model_.masterVolumePercent, delta, settings.wheelStepPercent);
     if (next == model_.masterVolumePercent) {
         return;
@@ -660,9 +668,7 @@ void App::OnWheel(int delta) {
         audio_.SetMasterMuted(shouldMute);
     }
     osd_.Show(themeColors_, next, model_.masterMuted, model_.language);
-    if (flyout_.IsVisible()) {
-        flyout_.SetModel(model_);
-    }
+    flyout_.SetMasterVolumeState(next, model_.masterMuted);
     UpdateTrayIcon(false);
     UpdateTrayTooltip();
 }
@@ -737,6 +743,10 @@ void App::OnMasterVolumeChanged(int percent) {
     UpdateTrayTooltip();
 }
 
+void App::OnMasterWheel(int wheelDelta) {
+    AdjustMasterVolumeByWheel(wheelDelta);
+}
+
 void App::OnMasterMuteToggled() {
     if (IsMasterMuted(model_.masterVolumePercent, model_.masterMuted)) {
         if (model_.masterVolumePercent == kMinVolumePercent) {
@@ -778,6 +788,29 @@ void App::OnAppVolumeChanged(const std::wstring& key, int percent) {
         }
     }
     ApplyRuleMutation(key, [scalar](AppRule& rule) { rule.volume = scalar; });
+}
+
+void App::OnAppVolumeWheel(const std::wstring& key, int wheelDelta) {
+    if (key.empty() || wheelDelta == 0) {
+        return;
+    }
+    int current = -1;
+    for (const AppRow& row : model_.apps) {
+        if (row.key == key) {
+            current = row.volumePercent;
+            break;
+        }
+    }
+    if (current < 0) {
+        return;
+    }
+    const Settings& settings = config_->GetSettings();
+    const int next = appWheelSteppers_[key].Apply(current, wheelDelta, settings.wheelStepPercent);
+    if (next == current) {
+        return;
+    }
+    OnAppVolumeChanged(key, next);
+    flyout_.SetAppVolumeState(key, next);
 }
 
 void App::OnAppMuteToggled(const std::wstring& key) {

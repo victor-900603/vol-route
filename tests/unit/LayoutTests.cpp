@@ -138,6 +138,64 @@ TEST(LayoutTests, FlyoutPositionSnapsToTrayAndStaysInWorkArea) {
     EXPECT_EQ(tall.y, 8);
 }
 
+TEST(LayoutTests, WheelOverMasterSliderTargetsMasterVolume) {
+    const FlyoutLayout layout = ComputeFlyoutLayout(MakeModel(2), 0.0f);
+    const RectF track = layout.masterSlider;
+    const WheelTarget target = ResolveWheelTarget(layout, (track.left + track.right) * 0.5f,
+                                                  (track.top + track.bottom) * 0.5f);
+    EXPECT_EQ(target.action, WheelAction::MasterVolume);
+    EXPECT_EQ(ResolveWheelTarget(layout, 5.0f, 5.0f).action, WheelAction::MasterVolume);
+    EXPECT_EQ(ResolveWheelTarget(layout, layout.outputSelector.left + 4.0f, layout.outputSelector.top + 4.0f).action,
+              WheelAction::MasterVolume);
+}
+
+TEST(LayoutTests, WheelOverRowSliderTargetsThatApplication) {
+    const FlyoutLayout layout = ComputeFlyoutLayout(MakeModel(2), 0.0f);
+    for (std::size_t i = 0; i < layout.rows.size(); ++i) {
+        const RowLayout& row = layout.rows[i];
+        const RectF slider = row.slider;
+        const WheelTarget target = ResolveWheelTarget(layout, (slider.left + slider.right) * 0.5f,
+                                                      (slider.top + slider.bottom) * 0.5f);
+        EXPECT_EQ(target.action, WheelAction::AppVolume);
+        EXPECT_EQ(target.appIndex, i);
+    }
+}
+
+TEST(LayoutTests, WheelOverScrollableListNonSliderScrolls) {
+    const FlyoutLayout layout = ComputeFlyoutLayout(MakeModel(8), 0.0f);
+    ASSERT_GT(layout.maxScroll, 0.0f);
+    const RowLayout& row = layout.rows[0];
+    const float bodyX = row.icon.left + 4.0f;
+    const float bodyY = row.icon.top + 4.0f;
+    EXPECT_EQ(ResolveWheelTarget(layout, bodyX, bodyY).action, WheelAction::ScrollList);
+    const RectF chip = row.outputChip;
+    EXPECT_EQ(ResolveWheelTarget(layout, (chip.left + chip.right) * 0.5f, (chip.top + chip.bottom) * 0.5f).action,
+              WheelAction::ScrollList);
+    const WheelTarget slider = ResolveWheelTarget(
+        layout, (row.slider.left + row.slider.right) * 0.5f, (row.slider.top + row.slider.bottom) * 0.5f);
+    EXPECT_EQ(slider.action, WheelAction::AppVolume);
+    EXPECT_EQ(slider.appIndex, 0u);
+}
+
+TEST(LayoutTests, WheelOverNonScrollableRowTargetsApplicationAndElsewhereMaster) {
+    const FlyoutLayout layout = ComputeFlyoutLayout(MakeModel(2), 0.0f);
+    ASSERT_FLOAT_EQ(layout.maxScroll, 0.0f);
+    const RowLayout& row = layout.rows[1];
+    EXPECT_EQ(ResolveWheelTarget(layout, row.icon.left + 2.0f, row.icon.top + 2.0f).appIndex, 1u);
+    EXPECT_EQ(ResolveWheelTarget(layout, row.icon.left + 2.0f, row.icon.top + 2.0f).action, WheelAction::AppVolume);
+    const RectF mute = row.mute;
+    const WheelTarget muteTarget =
+        ResolveWheelTarget(layout, (mute.left + mute.right) * 0.5f, (mute.top + mute.bottom) * 0.5f);
+    EXPECT_EQ(muteTarget.action, WheelAction::AppVolume);
+    EXPECT_EQ(muteTarget.appIndex, 1u);
+    const float gapY = layout.rows[0].card.bottom + layout::kRowGap * 0.5f;
+    EXPECT_EQ(ResolveWheelTarget(layout, layout.width * 0.5f, gapY).action, WheelAction::MasterVolume);
+
+    const FlyoutLayout empty = ComputeFlyoutLayout(MakeModel(0), 0.0f);
+    EXPECT_EQ(ResolveWheelTarget(empty, empty.width * 0.5f, empty.listTop + 10.0f).action,
+              WheelAction::MasterVolume);
+}
+
 TEST(LayoutTests, DevicePopupForSystemDefaultMarksCurrentDevice) {
     const UiModel model = MakeModel(0);
     const auto outputs = BuildDevicePopupItems(model, Flow::Render, L"");

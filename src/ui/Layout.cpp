@@ -138,6 +138,28 @@ POINT ComputeFlyoutPosition(const RECT& workArea, int widthPx, int heightPx, con
     return POINT{x, y};
 }
 
+WheelTarget ResolveWheelTarget(const FlyoutLayout& layout, float x, float y) {
+    if (layout.masterSlider.Contains(x, y)) {
+        return WheelTarget{WheelAction::MasterVolume, 0};
+    }
+    if (layout.InList(x, y)) {
+        for (const RowLayout& row : layout.rows) {
+            if (row.slider.Contains(x, y)) {
+                return WheelTarget{WheelAction::AppVolume, row.index};
+            }
+        }
+        if (layout.maxScroll > 0.0f) {
+            return WheelTarget{WheelAction::ScrollList, 0};
+        }
+        for (const RowLayout& row : layout.rows) {
+            if (row.card.Contains(x, y)) {
+                return WheelTarget{WheelAction::AppVolume, row.index};
+            }
+        }
+    }
+    return WheelTarget{WheelAction::MasterVolume, 0};
+}
+
 std::vector<PopupItem> BuildDevicePopupItems(const UiModel& model, Flow flow, const std::wstring& appKey) {
     std::vector<PopupItem> items;
     const std::vector<DeviceItem>& devices = flow == Flow::Render ? model.outputDevices : model.inputDevices;

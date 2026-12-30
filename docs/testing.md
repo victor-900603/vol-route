@@ -11,7 +11,7 @@ Unit tests use GoogleTest and are registered with CTest through `gtest_discover_
 | Target | Focus |
 | --- | --- |
 | `volroute_core_tests` (60 tests) | Text helpers, endpoint id packing, volume curve and wheel stepper, localization, configuration serialization/validation/atomic save, catalog assembly and sorting, rule reconciliation, audio event context matching |
-| `volroute_ui_tests` (23 tests) | Flyout layout geometry, scrolling bounds, slider math, popup item construction, positioning, theme palettes, tray callback event decoding, GUID-based modify flags, tray badge rendering |
+| `volroute_ui_tests` (27 tests) | Flyout layout geometry, scrolling bounds, slider math, panel wheel targets, popup item construction, positioning, theme palettes, tray callback event decoding, GUID-based modify flags, tray badge rendering |
 
 Run the executables directly for GoogleTest filters:
 
@@ -38,11 +38,11 @@ Run the executables directly for GoogleTest filters:
 The default run never changes the system master volume, master mute, or default devices:
 
 - Playback helpers are started through a gated mode. `TestTone play-gated` first opens a capture stream, writes a ready file, waits for the runner to set its persisted render route to a virtual output device detected by name (CABLE Input / VB-Audio / virtual audio), and only then starts the tone. If no virtual output is available, render tests are skipped.
-- Application volume and mute tests run against the virtual output only. The runner resets the helper session to 100% through the probe before dragging the slider so that the click always produces a change even though Windows remembers per-application volumes.
+- Application volume and mute tests run against the virtual output only. The runner resets the helper session to 100% through the probe before dragging the slider so that the click always produces a change even though Windows remembers per-application volumes. Mouse wheel notches over the application slider are also checked in safe mode because they only change the helper session volume and its rule.
 - Application output and input routing tests use the virtual output and a second input device as targets. Clearing an output route stops the playing helper first and uses a capture-only idle helper as the process holding the route while the UI clears it, so the playing stream never falls back to physical speakers. `TestTone print-default` starts a short capture stream before querying because the persisted-route API rejects processes without an active audio session.
 - Changing the system default output or input device, master slider, master mute, and tray wheel checks are reported as skipped.
 
-Verified result on the development machine in safe mode: 35 passed, 0 failed, 15 skipped.
+Verified result on the development machine in safe mode: 40 passed, 0 failed, 14 skipped.
 
 ### Full mode
 
@@ -59,7 +59,7 @@ This adds the checks that modify system audio: master slider click and drag, mas
 3. Output selector opens the device list, contains the current default, and Esc closes the list while keeping the panel.
 4. Input selector opens the device list, contains the current default, and Esc closes the list while keeping the panel.
 5. TestTone creates an active render session and is isolated on the virtual output.
-6. The streaming application appears in the panel; the row slider changes the session volume and the rule is written to `settings.json`; restarting TestTone creates a new session and the saved rule is applied automatically.
+6. The streaming application appears in the panel; the row slider changes the session volume and the rule is written to `settings.json`; mouse wheel notches over the application slider step the volume down and back up and update `settings.json`; restarting TestTone creates a new session and the saved rule is applied automatically.
 7. Output chip opens the routing list; selecting a device updates the row and `settings.json`, writes the Windows persisted route, and a new process reports the routed endpoint. "Follow system default" clears the row, the settings entry, the persisted policy, and the endpoint reported by a new process.
 8. Capture creates a capture session and exposes the input chip; selecting an input device updates the row, settings, persisted capture route, and endpoint visible to a new process; "Follow system default" clears them.
 9. Esc closes the panel; clicking outside closes the panel.
@@ -91,3 +91,4 @@ Windows 11 places newly registered notification icons in the overflow flyout. `S
 - External changes through the Windows volume mixer or Quick Settings update the panel within one notification round trip, and application volume/mute changes are written to `settings.json`.
 - Theme changes through Windows Settings rebuild colors through `WM_SETTINGCHANGE`.
 - Language override from the tray menu persists as `language` in `settings.json`.
+- With the panel open, wheel over the master slider or any area above the application list changes the master volume by `wheelStepPercent` percent per notch and shows the OSD. Wheel over an application slider changes that application volume and saves its rule. When the application list overflows, wheel over rows outside their slider scrolls the list.

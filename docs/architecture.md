@@ -74,7 +74,8 @@ See [audio.md](audio.md) for API details and constraints.
   5. Apply rules to new sessions and apply routes to processes that do not yet have the desired persisted route.
   6. Reconcile non-empty route rules with persisted routes.
   7. Build the catalog and update the flyout model, tray tooltip, and icon.
-- `OnWheel`: applies the wheel stepper, changes master volume, unmutes if needed, shows the OSD, and updates the tray icon and tooltip.
+- `OnWheel`: applies the wheel stepper, changes master volume, unmutes if needed, shows the OSD, and updates the tray icon and tooltip. `OnMasterWheel` from the panel shares the same adjustment path without the tray-only `wheelEnabled` gate.
+- `OnAppVolumeWheel`: steps the application volume with a per-application wheel stepper, applies the session volume, updates the rule, and updates the flyout row through `FlyoutWindow::SetAppVolumeState`.
 - `TestChannel`: optional named pipe server enabled with `--e2e-pipe=<name>` for the end-to-end runner. It handles `state`, `show`, and `quit` on the UI thread through `SendMessage`.
 
 ## Message flow
@@ -90,7 +91,8 @@ See [audio.md](audio.md) for API details and constraints.
 
 ## UI behavior
 
-- The flyout size is derived from the number of applications; the application list is capped at 420 dip and scrolls with the mouse wheel.
+- The flyout size is derived from the number of applications; the application list is capped at 420 dip and scrolls with the mouse wheel. `ResolveWheelTarget` decides what a panel wheel notch does: a slider adjusts its own volume, a scrollable list scrolls, and anything else adjusts the master volume.
+- `WM_MOUSEWHEEL` uses the screen-space cursor position from `lParam` to pick the target, so the wheel acts on the control under the pointer rather than the focused control.
 - Each application row always shows an output device chip. The input chip appears only when `AppRow::showInput` is set.
 - Selecting an item in a selector or chip popup closes the popup and calls the host, which persists the rule or changes the system default device.
 - Device menu items that no longer exist in the active device list are shown as an unavailable disabled entry.

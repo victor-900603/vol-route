@@ -1010,6 +1010,67 @@ int RunTests(const std::filesystem::path& volrouteExe, const std::filesystem::pa
             Check(savedVolumeOk, "application rule is written to settings.json",
                   "volume=" + std::to_string(savedVolume));
 
+            // Mouse wheel directly over the application slider adjusts its volume by one step.
+            state = EnsureFlyoutVisible(pipe);
+            state = WaitState(pipe, [&](const json& s) { return FindRowByKey(s, testToneKey) != nullptr; }, 1500);
+            const json* wheelRow = FindRowByKey(state, testToneKey);
+            const int wheelStep = state.contains("settings") ? state["settings"].value("wheelStepPercent", 2) : 2;
+            if (wheelRow == nullptr) {
+                Fail("wheel over the application slider changes the application volume",
+                     "TestTone row is not fully visible in the panel");
+            } else {
+                const Rect sliderTrack = ReadRect((*wheelRow)["sliderTrack"]);
+                const Rect client = ReadRect(state["layout"]["client"]);
+                // Click a non-interactive part of the row first so the panel is foreground before the wheel.
+                Click(client.left + 30, sliderTrack.cy());
+                Sleep(50);
+                SendMouseMove(sliderTrack.cx(), sliderTrack.cy());
+                Sleep(40);
+                SendWheel(-WHEEL_DELTA);
+                const int lowerExpected = targetPercent - wheelStep;
+                const double lowerScalar = lowerExpected / 100.0;
+                state = WaitState(pipe, [&](const json& s) {
+                    const json* appRow = FindAppByKey(s, testToneKey);
+                    return appRow != nullptr && appRow->value("volumePercent", -1) == lowerExpected;
+                }, 1500);
+                const json* lowerRow = FindAppByKey(state, testToneKey);
+                const int lowerPercent = lowerRow != nullptr ? lowerRow->value("volumePercent", -1) : -1;
+                AudioSession lowered;
+                const bool lowerSession = probe.SessionForPid(play.Pid(), Flow::Render, lowered);
+                Check(lowerPercent == lowerExpected && lowerSession &&
+                          std::fabs(lowered.volume - lowerScalar) <= 0.02,
+                      "wheel over the application slider changes the application volume",
+                      "expected=" + std::to_string(lowerExpected) + "% reported=" + std::to_string(lowerPercent) +
+                          "% scalar=" + std::to_string(lowered.volume));
+                const json loweredSaved = WaitSettings(settingsPath, [&](const json& s) {
+                    double volume = -1.0;
+                    return SettingNumber(s, testToneKey, "volume", volume) &&
+                           std::fabs(volume - lowerScalar) <= 0.02;
+                });
+                double loweredVolume = -1.0;
+                const bool loweredSavedOk = SettingNumber(loweredSaved, testToneKey, "volume", loweredVolume);
+                Check(loweredSavedOk, "wheel over the application slider updates settings.json",
+                      "volume=" + std::to_string(loweredVolume));
+
+                SendMouseMove(sliderTrack.cx(), sliderTrack.cy());
+                Sleep(30);
+                SendWheel(WHEEL_DELTA);
+                state = WaitState(pipe, [&](const json& s) {
+                    const json* appRow = FindAppByKey(s, testToneKey);
+                    return appRow != nullptr && appRow->value("volumePercent", -1) == targetPercent;
+                }, 1500);
+                const json* restoredRow = FindAppByKey(state, testToneKey);
+                const int restoredPercent = restoredRow != nullptr ? restoredRow->value("volumePercent", -1) : -1;
+                Check(restoredPercent == targetPercent, "wheel up over the application slider restores the volume",
+                      "expected=" + std::to_string(targetPercent) + "% reported=" +
+                          std::to_string(restoredPercent) + "%");
+                WaitSettings(settingsPath, [&](const json& s) {
+                    double volume = -1.0;
+                    return SettingNumber(s, testToneKey, "volume", volume) &&
+                           std::fabs(volume - targetScalar) <= 0.02;
+                });
+            }
+
             // Restart the application and confirm the rule is applied automatically.
             play.Kill();
             play2 = StartRenderHelper(probe, testTonePath, virtualOutputTarget, allowAudioChanges);

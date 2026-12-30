@@ -29,8 +29,9 @@ public:
 
     void SetTheme(const ThemeColors& colors);
     void SetModel(const UiModel& model);
-    // Lightweight update used while the master slider is being dragged.
+    // Lightweight updates used while the master slider is dragged or the wheel changes a volume.
     void SetMasterVolumeState(int percent, bool muted);
+    void SetAppVolumeState(const std::wstring& key, int percent);
     void Show(const RECT* trayRect);
     void Hide(bool notifyHost);
 
