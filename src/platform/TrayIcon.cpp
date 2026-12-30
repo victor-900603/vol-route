@@ -50,10 +50,9 @@ bool TrayIcon::Add(HWND owner, UINT callbackMessage, const GUID& guid, HICON ico
         return false;
     }
     m_added = true;
-    NOTIFYICONDATAW version{};
-    version.cbSize = sizeof(version);
-    version.hWnd = m_owner;
-    version.uID = 0;
+    // GUID-identified icons must carry the same guidItem and NIF_GUID flag when switching to
+    // version 4 notifications; otherwise the shell cannot match the icon and keeps legacy callbacks.
+    NOTIFYICONDATAW version = MakeData();
     version.uVersion = NOTIFYICON_VERSION_4;
     Shell_NotifyIconW(NIM_SETVERSION, &version);
     return true;

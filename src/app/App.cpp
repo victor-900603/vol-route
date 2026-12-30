@@ -909,9 +909,11 @@ LRESULT App::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
     switch (message) {
         case messages::kTray: {
             const UINT event = TrayNotificationEvent(wParam, lParam);
-            if (event == WM_CONTEXTMENU) {
+            // WM_CONTEXTMENU and WM_LBUTTONUP are the legacy equivalents (uVersion 0) of the
+            // version 4 events, kept as a fallback when the shell ignores the version request.
+            if (event == WM_CONTEXTMENU || event == WM_RBUTTONUP) {
                 ShowContextMenu();
-            } else if (event == NIN_SELECT || event == NIN_KEYSELECT) {
+            } else if (event == NIN_SELECT || event == NIN_KEYSELECT || event == WM_LBUTTONUP) {
                 ToggleFlyout();
             }
             return 0;
