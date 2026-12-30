@@ -1018,8 +1018,12 @@ struct FlyoutWindow::Impl {
             RECT rc{};
             GetWindowRect(hwnd, &rc);
             if (rc.right - rc.left != widthPx || rc.bottom - rc.top != heightPx) {
-                SetWindowPos(hwnd, nullptr, 0, 0, widthPx, heightPx,
-                             SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+                // Keep the bottom-right corner docked above the taskbar when the list grows or
+                // shrinks, so added rows never push controls below the work area.
+                const int newLeft = rc.right - widthPx;
+                const int newTop = rc.bottom - heightPx;
+                SetWindowPos(hwnd, nullptr, newLeft, newTop, widthPx, heightPx,
+                             SWP_NOZORDER | SWP_NOACTIVATE);
             }
             InvalidateRect(hwnd, nullptr, FALSE);
         }

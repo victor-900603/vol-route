@@ -1267,7 +1267,14 @@ int RunTests(const std::filesystem::path& volrouteExe, const std::filesystem::pa
                     state = WaitState(pipe, [](const json& s) { return s.value("popupVisible", false); }, 1200);
                     const json* follow = FindPopupItem(state, std::string());
                     if (follow == nullptr) {
-                        Fail("follow system default clears input route", "follow-default item missing");
+                        Fail("follow system default clears input route",
+                             "follow-default item missing; popupVisible=" +
+                                 std::string(state.value("popupVisible", false) ? "true" : "false") +
+                                 " flyoutVisible=" +
+                                 std::string(state.value("flyoutVisible", false) ? "true" : "false") +
+                                 " items=" + std::to_string(state["layout"]["popupItems"].size()) +
+                                 " chip=" + std::to_string(chip2.left) + "," + std::to_string(chip2.top) +
+                                 "," + std::to_string(chip2.right) + "," + std::to_string(chip2.bottom));
                         SendKey(VK_ESCAPE);
                     } else {
                         const Rect followRect = ReadRect((*follow)["rect"]);
