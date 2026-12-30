@@ -908,9 +908,7 @@ LRESULT App::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
     }
     switch (message) {
         case messages::kTray: {
-            // NOTIFYICON_VERSION_4: LOWORD(wParam) is the icon id, HIWORD(wParam) is the notification event,
-            // and lParam carries the cursor coordinates.
-            const UINT event = HIWORD(wParam);
+            const UINT event = TrayNotificationEvent(wParam, lParam);
             if (event == WM_CONTEXTMENU) {
                 ShowContextMenu();
             } else if (event == NIN_SELECT || event == NIN_KEYSELECT) {

@@ -29,5 +29,6 @@ volroute_add_test(volroute_core_tests
 volroute_add_test(volroute_ui_tests
     LayoutTests.cpp
     ThemeTests.cpp
+    TrayIconTests.cpp
 )
 target_link_libraries(volroute_ui_tests PRIVATE volroute_ui_logic)

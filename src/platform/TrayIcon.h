@@ -8,6 +8,14 @@
 
 namespace volroute {
 
+// Extracts the notification event (NIN_SELECT, WM_CONTEXTMENU, ...) from a
+// NOTIFYICON_VERSION_4 callback message. lParam holds the event in its low word and the icon id
+// in its high word; wParam holds the cursor coordinates.
+inline UINT TrayNotificationEvent(WPARAM wParam, LPARAM lParam) noexcept {
+    (void)wParam;
+    return LOWORD(lParam);
+}
+
 // Notification-area icon identified by a stable GUID (version 4 notifications).
 // Callback message: LOWORD(lParam) carries the event (NIN_SELECT, NIN_KEYSELECT,
 // WM_CONTEXTMENU, ...), HIWORD(lParam) the icon id, wParam the cursor position.
