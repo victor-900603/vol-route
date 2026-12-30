@@ -61,6 +61,7 @@ private:
     void UpdatePresentation();
     void UpdateTrayIcon(bool force);
     void UpdateTrayTooltip();
+    void ApplyTrayTooltip();
 
     void ToggleFlyout();
     void ShowFlyout();
@@ -71,6 +72,7 @@ private:
 
     void MarkDirty();
     void SaveNow();
+    void FlushPendingSave();
     void ApplyRuleMutation(const std::wstring& key, const std::function<void(AppRule&)>& mutate);
     std::wstring ResolveExeKeyForPid(uint32_t pid);
     const std::wstring& DisplayNameFor(const std::wstring& key, const std::wstring& exePath);
@@ -119,7 +121,8 @@ private:
     std::map<std::wstring, std::wstring> appliedRoutes_;  // key|pid|flow -> policy device id
 
     // Timers and redraw coalescing.
-
+    bool savePending_ = false;
+    std::wstring lastTrayTooltip_;
     std::atomic<bool> refreshPending_{false};
 
     ULONGLONG lastHiddenTick_ = 0;

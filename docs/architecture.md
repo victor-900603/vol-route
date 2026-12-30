@@ -79,9 +79,9 @@ See [audio.md](audio.md) for API details and constraints.
 
 ## Message flow
 
-- Audio COM callbacks call the registered callback, which sets an atomic flag and posts `kAudioChanged` once. The UI thread performs one refresh per batch of notifications.
-- Panel interactions call `IUiHost` methods synchronously. Slider drags update the cached session or endpoint directly, update the flyout model optimistically, and refresh the tray presentation without re-enumerating sessions on every mouse move.
-- Rule mutations are written to `settings.json` immediately through the atomic save path.
+- Audio COM callbacks call the registered callback, which sets an atomic flag and posts `kAudioChanged` once. The UI thread performs one refresh per batch of notifications. Writes made by VolRoute itself pass a unique per-instance event context, and notifications carrying that context are ignored, so slider drags never trigger a full refresh.
+- Panel interactions call `IUiHost` methods synchronously. Slider drags update the cached session or endpoint directly, update the flyout model optimistically, and refresh the tray presentation without re-enumerating sessions on every mouse move. The tray tooltip is coalesced with an 80 ms timer and only sent when its text changes.
+- Rule mutations are coalesced with a 300 ms debounce timer and written to `settings.json` through the atomic save path; pending changes are flushed on session end and shutdown.
 - The tray icon click handler ignores a new click for 200 ms after the flyout hid itself, so clicking the tray icon while the panel is open closes it instead of reopening it.
 
 ## Data and persistence

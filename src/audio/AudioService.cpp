@@ -8,6 +8,8 @@
 #include <propvarutil.h>
 #include <wrl/client.h>
 
+#include <objbase.h>
+
 #include <algorithm>
 #include <array>
 #include <map>
@@ -16,6 +18,7 @@
 #include <utility>
 
 #include "audio/RawAudioInterfaces.h"
+#include "core/AudioEventContext.h"
 #include "core/DeviceIdCodec.h"
 
 namespace volroute {
@@ -88,6 +91,10 @@ struct AudioService::Impl final : public IMMNotificationClient,
     LONG m_refs = 1;
     bool m_initialized = false;
     bool m_masterNotifyRegistered = false;
+    // Unique per service instance; passed to every setter so its own notifications can be
+    // ignored and only external changes trigger a full refresh.
+    GUID m_eventContext{};
+    bool m_hasEventContext = false;
 
     ComPtr<IMMDeviceEnumerator> m_enumerator;
     ComPtr<IAudioPolicyConfigFactory> m_policyFactory;
@@ -171,7 +178,11 @@ struct AudioService::Impl final : public IMMNotificationClient,
     }
 
     // IAudioEndpointVolumeCallback: master volume or mute changed outside VolRoute.
-    HRESULT STDMETHODCALLTYPE OnNotify(PAUDIO_VOLUME_NOTIFICATION_DATA) override {
+    HRESULT STDMETHODCALLTYPE OnNotify(PAUDIO_VOLUME_NOTIFICATION_DATA data) override {
+        if (data != nullptr && m_hasEventContext &&
+            IsOwnAudioEventContext(&data->guidEventContext, m_eventContext)) {
+            return S_OK;
+        }
         NotifyChange();
         return S_OK;
     }
@@ -179,7 +190,10 @@ struct AudioService::Impl final : public IMMNotificationClient,
     // IAudioSessionEvents: per-session volume, mute or state changed outside VolRoute.
     HRESULT STDMETHODCALLTYPE OnDisplayNameChanged(LPCWSTR, LPCGUID) override { return S_OK; }
     HRESULT STDMETHODCALLTYPE OnIconPathChanged(LPCWSTR, LPCGUID) override { return S_OK; }
-    HRESULT STDMETHODCALLTYPE OnSimpleVolumeChanged(float, BOOL, LPCGUID) override {
+    HRESULT STDMETHODCALLTYPE OnSimpleVolumeChanged(float, BOOL, LPCGUID eventContext) override {
+        if (m_hasEventContext && IsOwnAudioEventContext(eventContext, m_eventContext)) {
+            return S_OK;
+        }
         NotifyChange();
         return S_OK;
     }
@@ -210,10 +224,13 @@ struct AudioService::Impl final : public IMMNotificationClient,
         m_changeCallback = std::move(callback);
     }
 
+    LPCGUID EventContext() const { return m_hasEventContext ? &m_eventContext : nullptr; }
+
     bool Initialize() {
         if (m_initialized) {
             return true;
         }
+        m_hasEventContext = SUCCEEDED(CoCreateGuid(&m_eventContext));
         const HRESULT hr = CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL,
                                             __uuidof(IMMDeviceEnumerator),
                                             reinterpret_cast<void**>(m_enumerator.GetAddressOf()));
@@ -414,14 +431,14 @@ struct AudioService::Impl final : public IMMNotificationClient,
         if (!EnsureMasterVolume()) {
             return false;
         }
-        return SUCCEEDED(m_masterVolume->SetMasterVolumeLevelScalar(static_cast<float>(ClampUnit(volume)), nullptr));
+        return SUCCEEDED(m_masterVolume->SetMasterVolumeLevelScalar(static_cast<float>(ClampUnit(volume)), EventContext()));
     }
 
     bool SetMasterMuted(bool muted) {
         if (!EnsureMasterVolume()) {
             return false;
         }
-        return SUCCEEDED(m_masterVolume->SetMute(muted ? TRUE : FALSE, nullptr));
+        return SUCCEEDED(m_masterVolume->SetMute(muted ? TRUE : FALSE, EventContext()));
     }
 
     std::vector<AudioSession> GetSessions(Flow flow) {
@@ -564,7 +581,7 @@ struct AudioService::Impl final : public IMMNotificationClient,
         if (sessionVolume == nullptr) {
             return false;
         }
-        return SUCCEEDED(sessionVolume->SetMasterVolume(static_cast<float>(ClampUnit(volume)), nullptr));
+        return SUCCEEDED(sessionVolume->SetMasterVolume(static_cast<float>(ClampUnit(volume)), EventContext()));
     }
 
     bool SetSessionMuted(const std::wstring& instanceId, bool muted) {
@@ -572,7 +589,7 @@ struct AudioService::Impl final : public IMMNotificationClient,
         if (sessionVolume == nullptr) {
             return false;
         }
-        return SUCCEEDED(sessionVolume->SetMute(muted ? TRUE : FALSE, nullptr));
+        return SUCCEEDED(sessionVolume->SetMute(muted ? TRUE : FALSE, EventContext()));
     }
 
     bool RoutingAvailable() const {

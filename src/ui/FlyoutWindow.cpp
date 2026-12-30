@@ -1032,6 +1032,17 @@ struct FlyoutWindow::Impl {
         }
     }
 
+    void SetMasterVolumeState(int percent, bool muted) {
+        if (model.masterVolumePercent == percent && model.masterMuted == muted) {
+            return;
+        }
+        model.masterVolumePercent = percent;
+        model.masterMuted = muted;
+        if (hwnd != nullptr && IsWindowVisible(hwnd) != FALSE) {
+            InvalidateRect(hwnd, nullptr, FALSE);
+        }
+    }
+
     FlyoutWindow::Snapshot GetSnapshot() const {
         FlyoutWindow::Snapshot snapshot;
         if (hwnd == nullptr) {
@@ -1266,6 +1277,12 @@ void FlyoutWindow::SetTheme(const ThemeColors& colors) {
 void FlyoutWindow::SetModel(const UiModel& model) {
     if (m_impl != nullptr) {
         m_impl->SetModel(model);
+    }
+}
+
+void FlyoutWindow::SetMasterVolumeState(int percent, bool muted) {
+    if (m_impl != nullptr) {
+        m_impl->SetMasterVolumeState(percent, muted);
     }
 }
 

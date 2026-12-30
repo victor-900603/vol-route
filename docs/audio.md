@@ -55,7 +55,7 @@ The methods behave as follows:
 
 ## Synchronization with Windows-side changes
 
-- Master volume and mute changes made outside VolRoute (hardware keys, Quick Settings, the Windows volume mixer) arrive through `IAudioEndpointVolumeCallback` and trigger a refresh. They update the panel, tray icon, and tooltip but never create rules.
+- Master volume and mute changes made outside VolRoute (hardware keys, Quick Settings, the Windows volume mixer) arrive through `IAudioEndpointVolumeCallback` and trigger a refresh. They update the panel, tray icon, and tooltip but never create rules. Changes initiated by VolRoute pass a per-instance event context and are filtered out of this notification path, because the UI already reflects them optimistically.
 - As in Windows, 0% master volume is treated as muted for the panel, tray icon, tooltip, and OSD even if the endpoint mute flag is clear. Moving the slider or wheel to 0% sets mute; moving it above 0% clears mute. Clicking mute at 0% restores the last non-zero percentage.
 - Per-application volume and mute changes made outside VolRoute arrive through `IAudioSessionEvents`. `ReconcileSessionState` compares the observed baseline with the new value and updates the rule only when the observed value actually changed and differs from what the rule already expects (epsilon 0.0005 for volume).
 - Rules for volume and mute are applied only when a new render session instance first appears. Later refreshes leave existing sessions alone, which avoids overwriting external changes.

@@ -24,6 +24,7 @@ volroute_add_test(volroute_core_tests
     ConfigTests.cpp
     AppCatalogTests.cpp
     RuleSyncTests.cpp
+    AudioEventContextTests.cpp
 )
 
 volroute_add_test(volroute_ui_tests

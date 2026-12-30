@@ -28,6 +28,10 @@ constexpr wchar_t kGlyphVolume = 0xE767;
 constexpr wchar_t kGlyphMute = 0xE74F;
 constexpr GUID kTrayGuid = {0x7f3c2d5a, 0x9b1e, 0x4c8a, {0xa6, 0xd2, 0x5e, 0x4f, 0x8b, 0x1c, 0x3a, 0x70}};
 constexpr ULONGLONG kToggleSuppressMs = 200;
+constexpr UINT_PTR kSaveTimerId = 1;
+constexpr UINT kSaveDelayMs = 300;
+constexpr UINT_PTR kTooltipTimerId = 2;
+constexpr UINT kTooltipDelayMs = 80;
 
 constexpr UINT kMenuOpen = 1;
 constexpr UINT kMenuAutoStart = 2;
@@ -92,6 +96,7 @@ bool App::Initialize(const std::wstring& pipeName) {
     UpdateTrayIcon(true);
     const std::wstring tooltip = FormatMasterVolumeTooltip(model_.masterVolumePercent, model_.masterMuted, model_.language);
     tray_.Add(hwnd_, messages::kTray, kTrayGuid, trayIcon_, tooltip);
+    lastTrayTooltip_ = tooltip;
     wheelHook_.Install(hwnd_, messages::kWheel, [this](RECT& rect) { return tray_.GetRect(rect); });
 
     if (!pipeName.empty()) {
@@ -116,7 +121,9 @@ void App::Shutdown() {
     }
     shuttingDown_ = true;
     if (config_ != nullptr && hwnd_ != nullptr) {
-        SaveNow();
+        if (savePending_) {
+            SaveNow();
+        }
     }
     wheelHook_.Uninstall();
     testChannel_.Stop();
@@ -523,9 +530,24 @@ void App::UpdateTrayIcon(bool force) {
 }
 
 void App::UpdateTrayTooltip() {
+    if (!tray_.IsAdded() || hwnd_ == nullptr || shuttingDown_) {
+        return;
+    }
+    // Sending NIM_MODIFY on every slider step makes dragging stutter, so updates are coalesced.
+    SetTimer(hwnd_, kTooltipTimerId, kTooltipDelayMs, nullptr);
+}
+
+void App::ApplyTrayTooltip() {
+    if (!tray_.IsAdded()) {
+        return;
+    }
     const std::wstring tooltip = FormatMasterVolumeTooltip(
         model_.masterVolumePercent, IsMasterMuted(model_.masterVolumePercent, model_.masterMuted), model_.language);
+    if (tooltip == lastTrayTooltip_) {
+        return;
+    }
     tray_.SetTooltip(tooltip);
+    lastTrayTooltip_ = tooltip;
 }
 
 void App::UpdatePresentation() {
@@ -663,12 +685,28 @@ void App::OnAudioChanged() {
 // ---- Saving -----------------------------------------------------------------------
 
 void App::MarkDirty() {
-    SaveNow();
+    savePending_ = true;
+    if (hwnd_ == nullptr) {
+        SaveNow();
+        return;
+    }
+    // Coalesce rapid changes such as slider drags into a single write once the input settles.
+    SetTimer(hwnd_, kSaveTimerId, kSaveDelayMs, nullptr);
 }
 
 void App::SaveNow() {
     if (config_ != nullptr) {
         config_->Save();
+    }
+    savePending_ = false;
+    if (hwnd_ != nullptr) {
+        KillTimer(hwnd_, kSaveTimerId);
+    }
+}
+
+void App::FlushPendingSave() {
+    if (savePending_) {
+        SaveNow();
     }
 }
 
@@ -696,7 +734,9 @@ void App::OnMasterVolumeChanged(int percent) {
         model_.masterMuted = shouldMute;
         audio_.SetMasterMuted(shouldMute);
     }
-    UpdatePresentation();
+    flyout_.SetMasterVolumeState(clamped, model_.masterMuted);
+    UpdateTrayIcon(false);
+    UpdateTrayTooltip();
 }
 
 void App::OnMasterMuteToggled() {
@@ -927,8 +967,11 @@ LRESULT CALLBACK App::WndProc(HWND window, UINT message, WPARAM wParam, LPARAM l
 LRESULT App::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
     if (taskbarCreatedMessage_ != 0 && message == taskbarCreatedMessage_) {
         tray_.Remove();
-        tray_.Add(hwnd_, messages::kTray, kTrayGuid, trayIcon_,
-                  FormatMasterVolumeTooltip(model_.masterVolumePercent, model_.masterMuted, model_.language));
+        const std::wstring tooltip = FormatMasterVolumeTooltip(
+            model_.masterVolumePercent, IsMasterMuted(model_.masterVolumePercent, model_.masterMuted), model_.language);
+        tray_.Add(hwnd_, messages::kTray, kTrayGuid, trayIcon_, tooltip);
+        lastTrayTooltip_ = tooltip;
+        KillTimer(hwnd_, kTooltipTimerId);
         return 0;
     }
     switch (message) {
@@ -969,9 +1012,20 @@ LRESULT App::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
         case WM_SETTINGCHANGE:
             OnSettingChange();
             return 0;
+        case WM_TIMER:
+            if (wParam == kSaveTimerId) {
+                SaveNow();
+                return 0;
+            }
+            if (wParam == kTooltipTimerId) {
+                KillTimer(hwnd_, kTooltipTimerId);
+                ApplyTrayTooltip();
+                return 0;
+            }
+            break;
         case WM_ENDSESSION:
             if (wParam != 0) {
-                SaveNow();
+                FlushPendingSave();
             }
             return 0;
         case WM_CLOSE:
