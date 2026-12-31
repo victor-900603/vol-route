@@ -57,7 +57,7 @@ See [audio.md](audio.md) for API details and constraints.
 - `Layout`: computes the flyout geometry in device-independent pixels (dip), hit rectangles, scrolling bounds, slider math, docking the flyout to the bottom-right corner of the monitor work area, and popup items. The output and input sections each place the device selector, mute button, slider, and percentage on one horizontal row below its caption.
 - `Theme`: palette for light, dark, and high contrast themes, plus taskbar icon contrast.
 - `DrawUtil`: shared Direct2D helpers for pills, glyphs, labels, sliders, and rounded corners.
-- `FlyoutWindow`: borderless topmost tool window with a Direct2D/DirectWrite render target, application icon cache, hover and drag handling, scrollable application list, and a separate scrollable popup window for device menus. The popup window uses `WS_EX_NOACTIVATE` and handles `WM_MOUSEACTIVATE` with `MA_NOACTIVATE` so clicking an item does not deactivate the flyout.
+- `FlyoutWindow`: borderless topmost tool window with a Direct2D/DirectWrite render target, application icon cache, hover and drag handling, scrollable application list, and a separate scrollable popup window for device menus. The popup window uses `WS_EX_NOACTIVATE` and handles `WM_MOUSEACTIVATE` with `MA_NOACTIVATE` so clicking an item does not deactivate the flyout. Hiding the panel releases both Direct2D render targets and the application icon cache (DirectWrite formats and factories stay allocated), ignores queued `WM_PAINT` messages while hidden, and recreates device resources on the next paint; `HasDeviceResources()` exposes this state to the test channel.
 - `OsdWindow`: non-activating topmost OSD shown for 1.5 seconds by the tray wheel shortcut and by volume wheel changes over the master or input slider. It records an `OsdChannel` (output or input) and uses a microphone glyph for input volume.
 
 ### src/app
@@ -77,7 +77,8 @@ See [audio.md](audio.md) for API details and constraints.
 - `OnWheel`: applies the wheel stepper, changes master volume, unmutes if needed, shows the OSD, and updates the tray icon and tooltip. `OnMasterWheel` from the panel shares the same adjustment path without the tray-only `wheelEnabled` gate.
 - `OnInputVolumeChanged`, `OnInputVolumeWheel`, and `OnInputMuteToggled`: mirror the master slider, wheel, and mute behavior on the default input endpoint, updating the flyout through `FlyoutWindow::SetInputVolumeState` and showing the OSD with `OsdChannel::Input` for wheel changes. Input volume state is not stored in rules and does not change the tray icon or tooltip.
 - `OnAppVolumeWheel`: steps the application volume with a per-application wheel stepper, applies the session volume, updates the rule, and updates the flyout row through `FlyoutWindow::SetAppVolumeState`.
-- `TestChannel`: optional named pipe server enabled with `--e2e-pipe=<name>` for the end-to-end runner. It handles `state`, `show`, and `quit` on the UI thread through `SendMessage`.
+- `OnFlyoutHidden`: records the hide timestamp and trims the process working set with `SetProcessWorkingSetSize(-1, -1)` so pages freed by `FlyoutWindow::Hide` return to the OS immediately.
+- `TestChannel`: optional named pipe server enabled with `--e2e-pipe=<name>` for the end-to-end runner. It handles `state`, `show`, `hide`, and `quit` on the UI thread through `SendMessage`.
 
 ## Message flow
 

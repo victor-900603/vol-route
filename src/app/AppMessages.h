@@ -11,5 +11,6 @@ inline constexpr UINT kShowPanel = WM_APP + 4;
 inline constexpr UINT kTestState = WM_APP + 10;
 inline constexpr UINT kTestQuit = WM_APP + 11;
 inline constexpr UINT kTestShow = WM_APP + 12;
+inline constexpr UINT kTestHide = WM_APP + 13;
 
 }  // namespace volroute::messages

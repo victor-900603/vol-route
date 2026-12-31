@@ -33,7 +33,7 @@ TestChannel::~TestChannel() {
 }
 
 bool TestChannel::Start(const std::wstring& pipeName, HWND window, UINT stateMessage, UINT quitMessage,
-                        UINT showMessage) {
+                        UINT showMessage, UINT hideMessage) {
     if (thread_.joinable() || pipeName.empty() || window == nullptr) {
         return false;
     }
@@ -42,6 +42,7 @@ bool TestChannel::Start(const std::wstring& pipeName, HWND window, UINT stateMes
     stateMessage_ = stateMessage;
     quitMessage_ = quitMessage;
     showMessage_ = showMessage;
+    hideMessage_ = hideMessage;
     stop_.store(false);
     thread_ = std::thread(&TestChannel::ThreadMain, this);
     return true;
@@ -131,6 +132,9 @@ void TestChannel::ThreadMain() {
                     reply = json;
                 } else if (command == "show") {
                     SendMessageW(window_, showMessage_, 0, 0);
+                    reply = "ok";
+                } else if (command == "hide") {
+                    SendMessageW(window_, hideMessage_, 0, 0);
                     reply = "ok";
                 } else if (command == "quit") {
                     SendMessageW(window_, quitMessage_, 0, 0);

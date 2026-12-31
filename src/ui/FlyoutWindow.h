@@ -26,6 +26,8 @@ public:
 
     HWND Handle() const;
     bool IsVisible() const;
+    // True while Direct2D render targets or cached application icons are allocated.
+    bool HasDeviceResources() const;
 
     void SetTheme(const ThemeColors& colors);
     void SetModel(const UiModel& model);

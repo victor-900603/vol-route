@@ -98,7 +98,8 @@ bool App::Initialize(const std::wstring& pipeName) {
     wheelHook_.Install(hwnd_, messages::kWheel, [this](RECT& rect) { return tray_.GetRect(rect); });
 
     if (!pipeName.empty()) {
-        testChannel_.Start(pipeName, hwnd_, messages::kTestState, messages::kTestQuit, messages::kTestShow);
+        testChannel_.Start(pipeName, hwnd_, messages::kTestState, messages::kTestQuit, messages::kTestShow,
+                           messages::kTestHide);
     }
     return true;
 }
@@ -944,6 +945,9 @@ void App::OnAppRouteSelected(const std::wstring& key, Flow flow, const std::wstr
 
 void App::OnFlyoutHidden() {
     lastHiddenTick_ = GetTickCount64();
+    // The flyout has already released its Direct2D targets and icon cache. Trim the working set
+    // once so those freed pages return to the OS now instead of waiting for memory pressure.
+    ::SetProcessWorkingSetSize(GetCurrentProcess(), static_cast<SIZE_T>(-1), static_cast<SIZE_T>(-1));
 }
 
 // ---- Test channel -----------------------------------------------------------------
@@ -958,6 +962,7 @@ std::string App::BuildStateJson() {
     nlohmann::json root;
     root["ok"] = true;
     root["flyoutVisible"] = snapshot.visible;
+    root["panelResources"] = flyout_.HasDeviceResources();
     root["popupVisible"] = snapshot.popupVisible;
     root["osdVisible"] = osd_.IsVisible();
     root["osdChannel"] = osd_.Channel() == OsdChannel::Input ? "input" : "output";
@@ -1109,6 +1114,9 @@ LRESULT App::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
             return 1;
         case messages::kTestShow:
             ShowFlyout();
+            return 1;
+        case messages::kTestHide:
+            flyout_.Hide(true);
             return 1;
         case WM_SETTINGCHANGE:
             OnSettingChange();

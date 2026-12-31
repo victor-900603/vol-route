@@ -14,6 +14,14 @@ if (Get-Process -Name VolRoute -ErrorAction SilentlyContinue) {
     throw 'Close the running VolRoute instance before running the performance check.'
 }
 
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class VolRoutePipeProbe {
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    public static extern IntPtr CreateFileW(string name, uint access, uint share, IntPtr security, uint disposition, uint flags, IntPtr template);
+}
+'@
 $tempDir = Join-Path $env:TEMP ("volroute-perf-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $tempDir | Out-Null
 $pipeName = "volroute-perf-$PID"
@@ -51,25 +59,26 @@ try {
     $startWatch = [System.Diagnostics.Stopwatch]::StartNew()
     [void]$process.Start()
 
-    $connectDeadline = [DateTime]::UtcNow.AddSeconds(10)
-    while ([DateTime]::UtcNow -lt $connectDeadline) {
-        $candidate = [System.IO.Pipes.NamedPipeClientStream]::new('.', $pipeName, [System.IO.Pipes.PipeDirection]::InOut)
-        try {
-            $candidate.Connect(150)
-            if ($candidate.IsConnected) {
-                $pipe = $candidate
-                break
-            }
-        } catch {
+    # Poll the pipe with CreateFileW so .NET named-pipe client initialization does not distort the
+    # startup measurement.
+    $pipeHandle = [IntPtr](-1)
+    while ($startWatch.ElapsedMilliseconds -lt 10000) {
+        $candidate = [VolRoutePipeProbe]::CreateFileW("\\.\pipe\$pipeName", [uint32]3221225472, 0, [IntPtr]::Zero, 3, 0,
+            [IntPtr]::Zero)
+        if ($candidate -ne [IntPtr](-1) -and $candidate -ne [IntPtr]::Zero) {
+            $pipeHandle = $candidate
+            break
         }
-        $candidate.Dispose()
-        Start-Sleep -Milliseconds 10
+        Start-Sleep -Milliseconds 2
     }
-    if ($null -eq $pipe) {
+    if ($pipeHandle -eq [IntPtr](-1) -or $pipeHandle -eq [IntPtr]::Zero) {
         throw 'Timed out waiting for the VolRoute test pipe.'
     }
+    $startWatch.Stop()
     $startupMs = $startWatch.Elapsed.TotalMilliseconds
 
+    $pipe = [System.IO.FileStream]::new([Microsoft.Win32.SafeHandles.SafeFileHandle]::new($pipeHandle, $true),
+        [System.IO.FileAccess]::ReadWrite, 4096, $false)
     $utf8 = [System.Text.UTF8Encoding]::new($false)
     $writer = [System.IO.StreamWriter]::new($pipe, $utf8, 4096, $true)
     $writer.AutoFlush = $true
@@ -103,6 +112,14 @@ try {
     }
     $panelBytes = Get-PrivateWorkingSetBytes -ProcessId $process.Id
 
+    Send-VolRouteCommand 'hide' | Out-Null
+    Start-Sleep -Milliseconds 500
+    $closedState = Send-VolRouteCommand 'state' | ConvertFrom-Json
+    if ($closedState.flyoutVisible) {
+        throw 'The panel did not close during the performance check.'
+    }
+    $hiddenAfterCloseBytes = Get-PrivateWorkingSetBytes -ProcessId $process.Id
+
     Send-VolRouteCommand 'quit' | Out-Null
     if (-not $process.WaitForExit(5000)) {
         throw 'VolRoute did not exit after the quit command.'
@@ -112,6 +129,7 @@ try {
         [pscustomobject]@{ Metric = 'Startup to test pipe'; Value = ('{0:N0} ms' -f $startupMs); Threshold = '<= 300 ms'; Pass = ($startupMs -le 300) },
         [pscustomobject]@{ Metric = 'Hidden private working set'; Value = ('{0:N2} MB' -f ($hiddenBytes / 1MB)); Threshold = '<= 15 MB'; Pass = ($hiddenBytes -le 15MB) },
         [pscustomobject]@{ Metric = 'Panel open private working set'; Value = ('{0:N2} MB' -f ($panelBytes / 1MB)); Threshold = '<= 30 MB'; Pass = ($panelBytes -le 30MB) },
+        [pscustomobject]@{ Metric = 'Hidden private working set after closing panel'; Value = ('{0:N2} MB' -f ($hiddenAfterCloseBytes / 1MB)); Threshold = '<= 15 MB'; Pass = ($hiddenAfterCloseBytes -le 15MB) },
         [pscustomobject]@{ Metric = "Idle CPU over $IdleSeconds s"; Value = ('{0:N3} %' -f $idleCpuPercent); Threshold = '< 0.1 %'; Pass = ($idleCpuPercent -lt 0.1) }
     )
 

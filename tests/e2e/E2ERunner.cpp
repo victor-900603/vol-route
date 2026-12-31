@@ -798,6 +798,7 @@ int RunTests(const std::filesystem::path& volrouteExe, const std::filesystem::pa
               "fallback when the tray icon is hidden in the overflow area");
     }
     state = EnsureFlyoutVisible(pipe);
+    Check(state.value("panelResources", false), "opening the panel creates drawing resources");
 
     // ---- 2. Master volume slider ----------------------------------------------------
     if (!allowAudioChanges) {
@@ -1608,6 +1609,7 @@ int RunTests(const std::filesystem::path& volrouteExe, const std::filesystem::pa
         Click(outsideX, outsideY);
         state = WaitState(pipe, [](const json& s) { return !s.value("flyoutVisible", true); }, 1200);
         Check(!state.value("flyoutVisible", true), "clicking outside closes the panel");
+        Check(!state.value("panelResources", true), "closing the panel releases drawing resources");
     }
 
     // ---- Cleanup --------------------------------------------------------------------

@@ -535,6 +535,10 @@ struct FlyoutWindow::Impl {
     void Paint() {
         PAINTSTRUCT ps{};
         BeginPaint(hwnd, &ps);
+        if (IsWindowVisible(hwnd) == FALSE) {
+            EndPaint(hwnd, &ps);
+            return;
+        }
         if (SUCCEEDED(EnsureRenderTarget()) && renderTarget != nullptr) {
             SyncTargetSize(renderTarget.Get(), hwnd);
             renderTarget->BeginDraw();
@@ -552,6 +556,10 @@ struct FlyoutWindow::Impl {
     void PaintPopup() {
         PAINTSTRUCT ps{};
         BeginPaint(popupHwnd, &ps);
+        if (IsWindowVisible(popupHwnd) == FALSE) {
+            EndPaint(popupHwnd, &ps);
+            return;
+        }
         if (SUCCEEDED(EnsurePopupTarget()) && popupTarget != nullptr) {
             SyncTargetSize(popupTarget.Get(), popupHwnd);
             ID2D1HwndRenderTarget* target = popupTarget.Get();
@@ -1074,6 +1082,9 @@ struct FlyoutWindow::Impl {
         if (wasVisible) {
             ShowWindow(hwnd, SW_HIDE);
         }
+        // Release Direct2D targets and cached application bitmaps while the panel is hidden so
+        // the process returns to its low idle footprint after the panel has been opened once.
+        DiscardDeviceResources();
         if (wasVisible && notifyHost && host != nullptr) {
             host->OnFlyoutHidden();
         }
@@ -1361,6 +1372,11 @@ HWND FlyoutWindow::Handle() const {
 
 bool FlyoutWindow::IsVisible() const {
     return m_impl != nullptr && m_impl->hwnd != nullptr && IsWindowVisible(m_impl->hwnd) != FALSE;
+}
+
+bool FlyoutWindow::HasDeviceResources() const {
+    return m_impl != nullptr &&
+           (m_impl->renderTarget != nullptr || m_impl->popupTarget != nullptr || !m_impl->iconCache.empty());
 }
 
 void FlyoutWindow::SetTheme(const ThemeColors& colors) {

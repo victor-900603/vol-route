@@ -142,7 +142,7 @@ Measure performance:
 .\scripts\perf.ps1
 ```
 
-The script starts an isolated VolRoute instance, measures the time until the test pipe accepts a connection, idle CPU usage and private working set over 60 seconds, and the private working set with the panel open, then compares them with the targets.
+The script starts an isolated VolRoute instance, measures the time until the test pipe accepts a connection, idle CPU usage and private working set over 60 seconds, the private working set with the panel open, and the private working set after the panel is closed and releases its drawing resources, then compares them with the targets.
 
 ## Documentation
 

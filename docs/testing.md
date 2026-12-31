@@ -25,7 +25,7 @@ Run the executables directly for GoogleTest filters:
 `VolRoute.E2E.exe` starts the real `VolRoute.exe` with:
 
 - A temporary `VOLROUTE_DATA_DIR` so settings never touch the user's configuration.
-- A named test pipe (`--e2e-pipe=<name>`) to read the live UI model, layout rectangles, popup items, and visibility flags, and to send `show` and `quit`.
+- A named test pipe (`--e2e-pipe=<name>`) to read the live UI model, layout rectangles, popup items, and visibility flags, and to send `show`, `hide`, and `quit`.
 - Real mouse and keyboard input through `SendInput` at the rectangles reported by the live layout.
 - A separate `AudioService` probe and `TestTone.exe` helper processes to verify Windows audio state.
 
@@ -42,7 +42,7 @@ The default run never changes the system master volume, master mute, or default 
 - Application output and input routing tests use the virtual output and a second input device as targets. Clearing an output route stops the playing helper first and uses a capture-only idle helper as the process holding the route while the UI clears it, so the playing stream never falls back to physical speakers. `TestTone print-default` starts a short capture stream before querying because the persisted-route API rejects processes without an active audio session.
 - Changing the system default output or input device, master slider, master mute, input volume slider, input mute, and tray wheel checks are reported as skipped. The safe-mode capture tests exercise application routing and helper persisted routes only; the default capture endpoint volume and mute are left untouched.
 
-Verified result on the development machine in safe mode: 40 passed, 0 failed, 19 skipped with the tray icon in the Windows overflow area (42 passed, 0 failed, 18 skipped when the icon is pinned to the taskbar).
+Verified result on the development machine in safe mode: 44 passed, 0 failed, 18 skipped when the icon is pinned to the taskbar (42 passed, 0 failed, 19 skipped with the tray icon in the Windows overflow area).
 
 ### Full mode
 
@@ -55,14 +55,14 @@ This adds the checks that modify system audio: master slider click and drag, mas
 ### Scenarios covered
 
 1. VolRoute starts and answers the state pipe.
-2. Tray icon click opens the panel docked to the bottom-right corner of the work area (skipped with an explanation when the icon is in the Windows 11 overflow area; see below).
+2. Tray icon click opens the panel docked to the bottom-right corner of the work area (skipped with an explanation when the icon is in the Windows 11 overflow area; see below); opening the panel creates its drawing resources and shows the application icon on screen.
 3. Output selector opens the device list, contains the current default, and Esc closes the list while keeping the panel.
 4. Input selector opens the device list, contains the current default, and Esc closes the list while keeping the panel.
 5. TestTone creates an active render session and is isolated on the virtual output.
 6. The streaming application appears in the panel; the row slider changes the session volume and the rule is written to `settings.json`; mouse wheel notches over the application slider step the volume down and back up and update `settings.json`; restarting TestTone creates a new session and the saved rule is applied automatically.
 7. Output chip opens the routing list; selecting a device updates the row and `settings.json`, writes the Windows persisted route, and a new process reports the routed endpoint. "Follow system default" clears the row, the settings entry, the persisted policy, and the endpoint reported by a new process.
 8. Capture creates a capture session and exposes the input chip; selecting an input device updates the row, settings, persisted capture route, and endpoint visible to a new process; "Follow system default" clears them.
-9. Esc closes the panel; clicking outside closes the panel.
+9. Esc closes the panel; clicking outside closes the panel and releases the Direct2D render targets and application icon cache (checked through `panelResources` in the state reply).
 10. VolRoute exits cleanly on the `quit` command.
 11. Full mode only: master slider click and drag, master mute/unmute, input slider click and drag, input mute/unmute, wheel over the input slider with the input OSD channel, default output and input switching, tray wheel steps and unmute, OSD shown and hidden after 1.5 seconds.
 
