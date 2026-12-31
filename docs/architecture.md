@@ -54,7 +54,7 @@ See [audio.md](audio.md) for API details and constraints.
 
 ### src/ui
 
-- `Layout`: computes the flyout geometry in device-independent pixels (dip), hit rectangles, scrolling bounds, slider math, docking the flyout to the bottom-right corner of the monitor work area, and popup items.
+- `Layout`: computes the flyout geometry in device-independent pixels (dip), hit rectangles, scrolling bounds, slider math, docking the flyout to the bottom-right corner of the monitor work area, and popup items. The output and input sections each place the device selector, mute button, slider, and percentage on one horizontal row below its caption.
 - `Theme`: palette for light, dark, and high contrast themes, plus taskbar icon contrast.
 - `DrawUtil`: shared Direct2D helpers for pills, glyphs, labels, sliders, and rounded corners.
 - `FlyoutWindow`: borderless topmost tool window with a Direct2D/DirectWrite render target, application icon cache, hover and drag handling, scrollable application list, and a separate scrollable popup window for device menus. The popup window uses `WS_EX_NOACTIVATE` and handles `WM_MOUSEACTIVATE` with `MA_NOACTIVATE` so clicking an item does not deactivate the flyout.

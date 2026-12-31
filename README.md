@@ -54,10 +54,8 @@ The scripts locate `cmake.exe` and `ctest.exe` on `PATH` first, then fall back t
 - Left-click the tray icon to open or close the panel. The panel docks to the bottom-right corner of the work area above the taskbar and closes when it loses focus or when Esc is pressed.
 - Right-click the tray icon for the context menu: open the panel, toggle Start with Windows, choose the interface language, or exit.
 - The panel contains, from top to bottom:
-  - Output device selector for the system default output.
-  - Master mute button, master volume slider, and percentage.
-  - Input device selector for the system default input.
-  - Input mute button, input volume slider, and percentage.
+  - System default output row: output device selector, master mute button, master volume slider, and percentage on one line.
+  - System default input row: input device selector, input mute button, input volume slider, and percentage on one line.
   - Application list. Only applications that currently have a playback or recording audio session are listed; saved rules for other applications stay stored and apply when they next open a session. Each row shows the application icon and name, the volume percentage, a mute button, a volume slider, an output device chip, and, when the application uses an input device, an input device chip. Select "Follow system default" in a chip menu to remove an application route.
 - Mouse wheel inside the panel:
   - Over the master volume slider adjusts the master volume by `wheelStepPercent` percent per notch, shows the OSD, and unmutes when the volume is raised.

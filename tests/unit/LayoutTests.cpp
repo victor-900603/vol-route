@@ -37,12 +37,22 @@ TEST(LayoutTests, EmptyModelHasCompactList) {
     EXPECT_FLOAT_EQ(layout.maxScroll, 0.0f);
     EXPECT_FLOAT_EQ(layout.height, layout.listTop + layout::kEmptyListHeight + layout::kBottomPadding);
     EXPECT_TRUE(layout.rows.empty());
-    EXPECT_LT(layout.outputSelector.bottom, layout.masterMute.bottom);
-    EXPECT_LT(layout.inputSelector.bottom, layout.inputMute.bottom);
-    EXPECT_LE(layout.inputSelector.bottom, layout.inputMute.top + 0.01f);
-    EXPECT_LT(layout.inputMute.bottom, layout.dividerLabel.top);
+    // Each section places its selector, mute button, slider and percentage on one row.
+    EXPECT_FLOAT_EQ(layout.outputSelector.top, layout.masterMute.top);
+    EXPECT_LE(layout.outputSelector.right, layout.masterMute.left);
+    EXPECT_LE(layout.masterMute.right, layout.masterSliderTrack.left);
+    EXPECT_LE(layout.masterSliderTrack.right, layout.masterPercent.left);
+    EXPECT_FLOAT_EQ(layout.inputSelector.top, layout.inputMute.top);
+    EXPECT_LE(layout.inputSelector.right, layout.inputMute.left);
+    EXPECT_LE(layout.inputMute.right, layout.inputSliderTrack.left);
+    EXPECT_LE(layout.inputSliderTrack.right, layout.inputPercent.left);
+    EXPECT_LT(layout.outputSelector.bottom, layout.inputCaption.top);
+    EXPECT_LT(layout.inputSelector.bottom, layout.dividerLabel.top);
     EXPECT_LT(layout.inputSliderTrack.bottom, layout.dividerLabel.top);
     EXPECT_LE(layout.dividerLabel.bottom, layout.listTop + 0.01f);
+    EXPECT_GT(layout.outputSelector.Width(), 120.0f);
+    EXPECT_GT(layout.masterSliderTrack.Width(), 90.0f);
+    EXPECT_GT(layout.inputSliderTrack.Width(), 90.0f);
 }
 
 TEST(LayoutTests, RowsHaveOutputChipAlwaysAndInputChipWhenUsed) {

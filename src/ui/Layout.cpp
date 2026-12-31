@@ -18,26 +18,30 @@ FlyoutLayout ComputeFlyoutLayout(const UiModel& model, float scrollOffset) {
     const float right = kWidth - kPadding;
     float y = 10.0f;
 
+    // Each device section keeps its dropdown and volume controls on one line:
+    // [selector] [mute] [slider] [percent].
+    const float selectorRight = left + kSelectorWidth;
+    const float muteLeft = selectorRight + 8.0f;
+    const float sliderLeft = muteLeft + 38.0f;
+    const auto placeRow = [&](RectF& selector, RectF& mute, RectF& slider, RectF& track, RectF& percent,
+                              float rowTop) {
+        selector = {left, rowTop + 1.0f, selectorRight, rowTop + 1.0f + kSelectorHeight};
+        mute = {muteLeft, rowTop + 1.0f, muteLeft + 34.0f, rowTop + 35.0f};
+        slider = {sliderLeft - 6.0f, rowTop, right, rowTop + kMasterHeight};
+        track = {sliderLeft + 4.0f, rowTop + 10.0f, right - 48.0f, rowTop + 26.0f};
+        percent = {right - 44.0f, rowTop, right, rowTop + kMasterHeight};
+    };
+
     result.outputCaption = {left, y, right, y + kCaptionHeight};
     y += kCaptionHeight + kCaptionGap;
-    result.outputSelector = {left, y, right, y + kSelectorHeight};
-    y += kSelectorHeight + kSectionGap;
-
-    result.masterMute = {left, y + 1.0f, left + 34.0f, y + 35.0f};
-    result.masterSlider = {left + 42.0f, y, right, y + kMasterHeight};
-    result.masterSliderTrack = {left + 44.0f, y + 10.0f, right - 48.0f, y + 26.0f};
-    result.masterPercent = {right - 44.0f, y, right, y + kMasterHeight};
+    placeRow(result.outputSelector, result.masterMute, result.masterSlider, result.masterSliderTrack,
+             result.masterPercent, y);
     y += kMasterHeight + kSectionGap;
 
     result.inputCaption = {left, y, right, y + kCaptionHeight};
     y += kCaptionHeight + kCaptionGap;
-    result.inputSelector = {left, y, right, y + kSelectorHeight};
-    y += kSelectorHeight + kSectionGap;
-
-    result.inputMute = {left, y + 1.0f, left + 34.0f, y + 35.0f};
-    result.inputSlider = {left + 42.0f, y, right, y + kMasterHeight};
-    result.inputSliderTrack = {left + 44.0f, y + 10.0f, right - 48.0f, y + 26.0f};
-    result.inputPercent = {right - 44.0f, y, right, y + kMasterHeight};
+    placeRow(result.inputSelector, result.inputMute, result.inputSlider, result.inputSliderTrack,
+             result.inputPercent, y);
     y += kMasterHeight + 12.0f;
 
     result.dividerLabel = {left, y, right, y + kDividerHeight};

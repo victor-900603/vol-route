@@ -33,6 +33,7 @@ inline constexpr float kCaptionGap = 4.0f;
 inline constexpr float kSelectorHeight = 34.0f;
 inline constexpr float kSectionGap = 10.0f;
 inline constexpr float kMasterHeight = 36.0f;
+inline constexpr float kSelectorWidth = 180.0f;
 inline constexpr float kDividerHeight = 26.0f;
 inline constexpr float kRowGap = 6.0f;
 // Every row reserves a routing strip below the volume slider: the output device chip is always
