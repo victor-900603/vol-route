@@ -218,7 +218,7 @@ void App::RefreshAll() {
                 continue;
             }
             const std::wstring key = MakeAppKey(exePath);
-            if (key.empty()) {
+            if (key.empty() || IsIgnoredAudioProcess(key)) {
                 continue;
             }
             SessionInfo info;

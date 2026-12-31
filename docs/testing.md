@@ -10,7 +10,7 @@ Unit tests use GoogleTest and are registered with CTest through `gtest_discover_
 
 | Target | Focus |
 | --- | --- |
-| `volroute_core_tests` (60 tests) | Text helpers, endpoint id packing, volume curve and wheel stepper, localization, configuration serialization/validation/atomic save, catalog assembly and sorting, rule reconciliation, audio event context matching |
+| `volroute_core_tests` (61 tests) | Text helpers, endpoint id packing, volume curve and wheel stepper, localization, configuration serialization/validation/atomic save, catalog assembly and sorting, ignored system audio process matching, rule reconciliation, audio event context matching |
 | `volroute_ui_tests` (28 tests) | Flyout layout geometry, scrolling bounds, slider math, panel wheel targets (master, input, application, none), popup item construction, positioning, theme palettes, tray callback event decoding, GUID-based modify flags, tray badge rendering |
 
 Run the executables directly for GoogleTest filters:
@@ -42,7 +42,7 @@ The default run never changes the system master volume, master mute, or default 
 - Application output and input routing tests use the virtual output and a second input device as targets. Clearing an output route stops the playing helper first and uses a capture-only idle helper as the process holding the route while the UI clears it, so the playing stream never falls back to physical speakers. `TestTone print-default` starts a short capture stream before querying because the persisted-route API rejects processes without an active audio session.
 - Changing the system default output or input device, master slider, master mute, input volume slider, input mute, and tray wheel checks are reported as skipped. The safe-mode capture tests exercise application routing and helper persisted routes only; the default capture endpoint volume and mute are left untouched.
 
-Verified result on the development machine in safe mode: 41 passed, 0 failed, 18 skipped.
+Verified result on the development machine in safe mode: 40 passed, 0 failed, 19 skipped with the tray icon in the Windows overflow area (42 passed, 0 failed, 18 skipped when the icon is pinned to the taskbar).
 
 ### Full mode
 

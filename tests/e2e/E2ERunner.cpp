@@ -732,6 +732,17 @@ int RunTests(const std::filesystem::path& volrouteExe, const std::filesystem::pa
         return 1;
     }
     Pass("VolRoute starts and answers the test pipe");
+    {
+        bool hasAudioGraph = false;
+        for (const json& entry : state["model"]["apps"]) {
+            const std::string key = entry.value("key", std::string());
+            const std::string name = entry.value("displayName", std::string());
+            if (key.ends_with("\\audiodg.exe") || name.find("Audio Device Graph") != std::string::npos) {
+                hasAudioGraph = true;
+            }
+        }
+        Check(!hasAudioGraph, "Windows audio graph process is hidden from the application list");
+    }
     std::printf("Mode: %s\n", allowAudioChanges ? "allow-audio-changes" : "safe (system audio is not modified)");
     std::fflush(stdout);
 

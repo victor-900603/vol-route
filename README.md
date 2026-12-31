@@ -108,7 +108,7 @@ VolRoute stores its configuration in `%APPDATA%\VolRoute\settings.json`. The fil
 
 - Exclusive-mode audio streams bypass the Windows audio engine and cannot be controlled.
 - Protected content paths may prevent routing or volume changes.
-- System sounds (process id 0) are skipped.
+- System sounds (process id 0) and the Windows audio device graph isolation process (`audiodg.exe`) are skipped.
 - Input controls are shown for applications that currently own a capture session, have an input route rule, or appear in the Windows recent microphone list while the executable still exists or is running.
 - Only applications that currently own a playback or capture audio session are listed; an application that is simply running without an audio stream is not listed.
 

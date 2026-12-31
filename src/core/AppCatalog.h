@@ -63,4 +63,9 @@ struct CatalogInput {
 // sorted by display name.
 std::vector<AppRow> BuildAppCatalog(const CatalogInput& input);
 
+// Windows system audio processes (for example audiodg.exe, the audio device graph isolation
+// host) can own sessions but are not user-facing applications, so they are left out of the
+// panel. The key must be normalized with MakeAppKey.
+bool IsIgnoredAudioProcess(const std::wstring& exeKey);
+
 }  // namespace volroute

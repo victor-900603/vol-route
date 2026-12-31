@@ -176,3 +176,11 @@ TEST(AppCatalog, EmptyRulesAreIgnored) {
     input.rules[L"c:\\apps\\empty.exe"] = AppRule{};
     EXPECT_TRUE(BuildAppCatalog(input).empty());
 }
+
+TEST(AppCatalog, IdentifiesWindowsAudioGraphProcess) {
+    EXPECT_TRUE(IsIgnoredAudioProcess(MakeAppKey(L"C:\\Windows\\System32\\audiodg.exe")));
+    EXPECT_TRUE(IsIgnoredAudioProcess(MakeAppKey(L"C:\\WINDOWS\\SYSTEM32\\AUDIODG.EXE")));
+    EXPECT_FALSE(IsIgnoredAudioProcess(MakeAppKey(L"C:\\Apps\\audiodg-helper.exe")));
+    EXPECT_FALSE(IsIgnoredAudioProcess(MakeAppKey(L"C:\\Apps\\music.exe")));
+    EXPECT_FALSE(IsIgnoredAudioProcess(L""));
+}

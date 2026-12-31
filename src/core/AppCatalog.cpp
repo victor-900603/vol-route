@@ -57,6 +57,11 @@ int RuleVolumePercent(const AppRule* rule, int fallback) {
 
 }  // namespace
 
+bool IsIgnoredAudioProcess(const std::wstring& exeKey) {
+    const std::wstring fileName = ToLowerInvariant(FileNameFromPath(exeKey));
+    return fileName == L"audiodg.exe";
+}
+
 std::vector<AppRow> BuildAppCatalog(const CatalogInput& input) {
     std::map<std::wstring, Accumulator> apps;
 
