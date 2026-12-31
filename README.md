@@ -176,3 +176,7 @@ tests/e2e     TestTone helper and VolRoute.E2E runner
 scripts       Build, unit test, end-to-end test, performance, and packaging scripts
 docs          Technical documentation
 ```
+
+## License
+
+MIT License. See [LICENSE](LICENSE).

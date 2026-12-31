@@ -10,7 +10,7 @@ The repository can be public or private. Public is recommended for a general des
 
 A private repository still supports Releases and Actions, but release downloads require authenticated collaborators and Actions consume the account's included minutes. A private repository can be made public later from Settings, General, Danger Zone, Change visibility; commit history, tags, and releases become visible at that point.
 
-Before making the repository public, add a `LICENSE` file if reuse should be permitted. The packaging script includes `LICENSE` automatically when present.
+The project is released under the MIT License; see `LICENSE`. The packaging script includes `LICENSE` in the release archive automatically.
 
 ## Packaging locally
 

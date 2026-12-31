@@ -176,3 +176,7 @@ tests/e2e     TestTone 輔助程式與 VolRoute.E2E 測試執行器
 scripts       建置、單元測試、端對端測試、效能與打包腳本
 docs          技術文件
 ```
+
+## 授權條款
+
+MIT 授權條款，詳見 [LICENSE](LICENSE)。
