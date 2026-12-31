@@ -49,6 +49,16 @@ Artifacts are written to `build\vs2022\Release\VolRoute.exe`.
 
 The scripts locate `cmake.exe` and `ctest.exe` on `PATH` first, then fall back to the copy bundled with Visual Studio found through `vswhere.exe`.
 
+## Packaging and release
+
+Create a portable release archive containing `VolRoute.exe`, both README files, and `docs`:
+
+```powershell
+.\scripts\package.ps1 -Version v1.0.0
+```
+
+The archive and its SHA-256 checksum are written to `dist\VolRoute-v1.0.0-win-x64.zip` and `dist\VolRoute-v1.0.0-win-x64.zip.sha256`. Pushing a tag such as `v1.0.0` runs `.github/workflows/release.yml`, which builds the project, runs the unit tests, packages the archive, and publishes a GitHub Release. See [Releasing](docs/releasing.md) for repository visibility, manual publishing, and the release checklist.
+
 ## Usage
 
 - Left-click the tray icon to open or close the panel. The panel docks to the bottom-right corner of the work area above the taskbar and closes when it loses focus or when Esc is pressed.
@@ -150,6 +160,7 @@ The script starts an isolated VolRoute instance, measures the time until the tes
 - [Audio implementation notes](docs/audio.md)
 - [Testing](docs/testing.md)
 - [Performance](docs/performance.md)
+- [Releasing](docs/releasing.md)
 
 ## Project layout
 
@@ -162,6 +173,6 @@ src/app       Application controller, tray menu, message loop, test channel
 src/res       Manifest and resource script
 tests/unit    GoogleTest unit tests
 tests/e2e     TestTone helper and VolRoute.E2E runner
-scripts       Build, unit test, end-to-end test, and performance scripts
+scripts       Build, unit test, end-to-end test, performance, and packaging scripts
 docs          Technical documentation
 ```

@@ -49,6 +49,16 @@ VolRoute 是一個輕量的 Windows 系統匣音訊小工具，用來依應用�
 
 腳本會先在 `PATH` 尋找 `cmake.exe` 與 `ctest.exe`，找不到時才透過 `vswhere.exe` 使用 Visual Studio 內附的版本。
 
+## 打包與發布
+
+建立包含 `VolRoute.exe`、兩份 README 與 `docs` 的免安裝發行壓縮檔：
+
+```powershell
+.\scripts\package.ps1 -Version v1.0.0
+```
+
+壓縮檔與 SHA-256 檢查碼會輸出到 `dist\VolRoute-v1.0.0-win-x64.zip` 與 `dist\VolRoute-v1.0.0-win-x64.zip.sha256`。推送 `v1.0.0` 這類標籤時，`.github/workflows/release.yml` 會自動建置、執行單元測試、打包並建立 GitHub Release。關於儲存庫公開或私人、手動發布與發布前檢查清單，請見[發布流程](docs/releasing.md)。
+
 ## 使用方式
 
 - 左鍵點擊系統匣圖示可開啟或關閉面板。面板會固定在工作區右下角、工作列上方，失焦或按下 Esc 時關閉。
@@ -150,6 +160,7 @@ VolRoute 的設定檔位於 `%APPDATA%\VolRoute\settings.json`。寫入時先寫
 - [音訊實作說明](docs/audio.md)
 - [測試](docs/testing.md)
 - [效能](docs/performance.md)
+- [發布流程](docs/releasing.md)
 
 ## 專案結構
 
@@ -162,6 +173,6 @@ src/app       應用程式主控、系統匣選單、訊息迴圈、測試通道
 src/res       資訊清單與資源腳本
 tests/unit    GoogleTest 單元測試
 tests/e2e     TestTone 輔助程式與 VolRoute.E2E 測試執行器
-scripts       建置、單元測試、端對端測試與效能腳本
+scripts       建置、單元測試、端對端測試、效能與打包腳本
 docs          技術文件
 ```
