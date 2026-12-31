@@ -1050,7 +1050,7 @@ struct FlyoutWindow::Impl {
             workArea.right = GetSystemMetrics(SM_CXSCREEN);
             workArea.bottom = GetSystemMetrics(SM_CYSCREEN);
         }
-        const POINT position = ComputeFlyoutPosition(workArea, widthPx, heightPx, trayRect);
+        const POINT position = ComputeFlyoutPosition(workArea, widthPx, heightPx);
         hover = Hit{};
         drag = Hit{};
         ClosePopup();

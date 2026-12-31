@@ -51,7 +51,7 @@ The scripts locate `cmake.exe` and `ctest.exe` on `PATH` first, then fall back t
 
 ## Usage
 
-- Left-click the tray icon to open or close the panel. The panel is positioned next to the tray in the corner of the work area and closes when it loses focus or when Esc is pressed.
+- Left-click the tray icon to open or close the panel. The panel docks to the bottom-right corner of the work area above the taskbar and closes when it loses focus or when Esc is pressed.
 - Right-click the tray icon for the context menu: open the panel, toggle Start with Windows, choose the interface language, or exit.
 - The panel contains, from top to bottom:
   - Output device selector for the system default output.

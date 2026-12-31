@@ -774,8 +774,9 @@ int RunTests(const std::filesystem::path& volrouteExe, const std::filesystem::pa
             const Rect client = ReadRect(state["layout"]["client"]);
             const bool insideWork = client.left >= workArea.left && client.top >= workArea.top &&
                                     client.right <= workArea.right && client.bottom <= workArea.bottom;
-            const bool anchored = std::abs(client.right - trayRect.right) <= 2;
-            Check(insideWork && anchored, "panel is placed inside the work area next to the tray",
+            const bool anchored = std::abs(client.right - (workArea.right - 8)) <= 2 &&
+                                  std::abs(client.bottom - (workArea.bottom - 8)) <= 2;
+            Check(insideWork && anchored, "panel docks to the bottom-right corner of the work area",
                   "client right=" + std::to_string(client.right) + " tray right=" + std::to_string(trayRect.right) +
                       " bottom=" + std::to_string(client.bottom));
         }

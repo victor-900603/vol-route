@@ -117,14 +117,12 @@ float SliderThumbX(int percent, const RectF& track) {
     return track.left + track.Width() * (static_cast<float>(ClampVolumePercent(percent)) / 100.0f);
 }
 
-POINT ComputeFlyoutPosition(const RECT& workArea, int widthPx, int heightPx, const RECT* trayRect) {
+POINT ComputeFlyoutPosition(const RECT& workArea, int widthPx, int heightPx) {
     constexpr int margin = 8;
+    // Always dock to the work-area corner so the panel does not drift sideways when the tray
+    // icon moves between the visible notification area and the overflow flyout.
     int x = workArea.right - widthPx - margin;
     int y = workArea.bottom - heightPx - margin;
-    if (trayRect != nullptr) {
-        x = trayRect->right - widthPx;
-        y = workArea.bottom - heightPx - margin;
-    }
     const int minX = workArea.left + margin;
     const int maxX = workArea.right - widthPx - margin;
     if (x > maxX) {

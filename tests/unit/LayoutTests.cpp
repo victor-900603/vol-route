@@ -119,25 +119,25 @@ TEST(LayoutTests, SliderThumbXFollowsPercent) {
     EXPECT_FLOAT_EQ(SliderThumbX(150, track), 300.0f);
 }
 
-TEST(LayoutTests, FlyoutPositionSnapsToTrayAndStaysInWorkArea) {
+TEST(LayoutTests, FlyoutPositionDocksToBottomRightCornerOfWorkArea) {
     const RECT work{0, 0, 1920, 1040};
-    const RECT tray{1700, 1000, 1732, 1032};
-    const POINT positioned = ComputeFlyoutPosition(work, 420, 500, &tray);
-    EXPECT_EQ(positioned.x, 1732 - 420);
+    const POINT positioned = ComputeFlyoutPosition(work, 420, 500);
+    EXPECT_EQ(positioned.x, 1920 - 420 - 8);
     EXPECT_EQ(positioned.y, 1040 - 500 - 8);
 
-    // Near the left edge the panel is clamped inside the work area.
-    const RECT leftTray{0, 1000, 24, 1032};
-    const POINT clampedLeft = ComputeFlyoutPosition(work, 420, 500, &leftTray);
+    // A work area offset on another monitor still docks to its own bottom-right corner.
+    const RECT secondary{100, 50, 2100, 1090};
+    const POINT onSecondary = ComputeFlyoutPosition(secondary, 420, 500);
+    EXPECT_EQ(onSecondary.x, 2100 - 420 - 8);
+    EXPECT_EQ(onSecondary.y, 1090 - 500 - 8);
+
+    // A work area narrower than the panel is clamped to the left margin.
+    const RECT narrow{0, 0, 320, 600};
+    const POINT clampedLeft = ComputeFlyoutPosition(narrow, 420, 300);
     EXPECT_EQ(clampedLeft.x, 8);
 
-    // Without a tray rectangle the panel sits in the bottom right corner.
-    const POINT fallback = ComputeFlyoutPosition(work, 420, 500, nullptr);
-    EXPECT_EQ(fallback.x, 1920 - 420 - 8);
-    EXPECT_EQ(fallback.y, 1040 - 500 - 8);
-
     // Too tall for the work area: clamped to the top margin.
-    const POINT tall = ComputeFlyoutPosition(work, 420, 2000, nullptr);
+    const POINT tall = ComputeFlyoutPosition(work, 420, 2000);
     EXPECT_EQ(tall.y, 8);
 }
 

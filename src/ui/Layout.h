@@ -104,9 +104,9 @@ int SliderPercentFromX(float x, const RectF& track);
 // Horizontal centre of the thumb for the given percentage.
 float SliderThumbX(int percent, const RectF& track);
 
-// Places the flyout above the tray icon inside the monitor work area. trayRect may be null
-// when the icon is not visible (for example inside the overflow flyout).
-POINT ComputeFlyoutPosition(const RECT& workArea, int widthPx, int heightPx, const RECT* trayRect);
+// Places the flyout in the bottom-right corner of the monitor work area above the taskbar,
+// clamped so the whole panel stays inside the work area.
+POINT ComputeFlyoutPosition(const RECT& workArea, int widthPx, int heightPx);
 
 enum class WheelAction {
     None,

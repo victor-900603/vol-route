@@ -55,7 +55,7 @@ This adds the checks that modify system audio: master slider click and drag, mas
 ### Scenarios covered
 
 1. VolRoute starts and answers the state pipe.
-2. Tray icon click opens the panel next to the tray (skipped with an explanation when the icon is in the Windows 11 overflow area; see below).
+2. Tray icon click opens the panel docked to the bottom-right corner of the work area (skipped with an explanation when the icon is in the Windows 11 overflow area; see below).
 3. Output selector opens the device list, contains the current default, and Esc closes the list while keeping the panel.
 4. Input selector opens the device list, contains the current default, and Esc closes the list while keeping the panel.
 5. TestTone creates an active render session and is isolated on the virtual output.
@@ -71,7 +71,7 @@ This adds the checks that modify system audio: master slider click and drag, mas
 Windows 11 places newly registered notification icons in the overflow flyout. `Shell_NotifyIconGetRect` then returns the overflow button rectangle rather than a clickable rectangle for the VolRoute icon, so a synthesized click cannot reach the icon. The runner reports this check as skipped with that reason. Manual verification when the icon is pinned to the taskbar:
 
 1. Pin the VolRoute icon from the overflow flyout to the taskbar.
-2. Left-click the icon. Expected: the panel opens anchored at the right edge of the icon.
+2. Left-click the icon. Expected: the panel opens in the bottom-right corner of the work area above the taskbar, inside the screen.
 3. Left-click again. Expected: the panel closes and does not reopen immediately.
 4. With the panel closed, place the pointer over the icon and scroll the wheel up. Expected: master volume rises by 2%, the OSD appears, and it disappears after 1.5 seconds.
 
